@@ -837,10 +837,23 @@ function vistaMenu() {
         <button class="boton-grande boton-contorno" data-ir="join">
           🙋 Jugar como participante
         </button>
-        <button class="boton boton-contorno" data-ir="tv">
+        ${/* SIN RED NO SE OFRECE EL TELEVISOR.
+             Christian, artboard 01: en el menu sin conexion solo quedan dos
+             botones, presentador y participante.
+             El televisor necesita la NUBE, y la nube necesita dos cosas
+             distintas que aqui se confundian:
+               - `hayNube`: si Supabase esta configurado (estatico, siempre true
+                 en produccion);
+               - `hayRed`: si hay conexion AHORA (dinamico).
+             Sin red, `vistaTV()` no muestra un televisor: muestra un aviso de
+             que hace falta el modo en linea. Ofrecer un boton que lleva a un
+             «no se puede» es peor que no ofrecerlo.
+             Se exigen LAS DOS. Comprobar solo `hayNube` no ocultaba nada nunca
+             -esta fijo en true-, asi que el cambio no hacia nada. */''}
+        ${hayNube && hayRed ? `<button class="boton-grande boton-contorno" data-ir="tv">
           📺 Pantalla para el televisor
-        </button>
-        ${hayNube && app.claveConfigurada !== false && puedeIrA('config') ? `<button class="boton boton-contorno" data-ir="config">
+        </button>` : ''}
+        ${hayNube && app.claveConfigurada !== false && puedeIrA('config') ? `<button class="boton-grande boton-contorno" data-ir="config">
           ⚙️ Configuraciones
         </button>` : ''}
       </div>

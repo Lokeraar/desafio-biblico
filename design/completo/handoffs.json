@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "chosen": "08-configuraciones.html",
+  "handoffs": {
+    "01-menu.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2026-11-22T19:03:17.603Z",
+      "startedAt": "2026-11-22T19:03:39.164Z",
+      "implementedAt": null,
+      "note": "Comparando el artboard con vistaMenu() y styles.css para ver qué difiere de verdad antes de tocar nada."
+    },
+    "03-sala-espera.html": {
+      "status": "sent",
+      "queued": true,
+      "sentAt": "2026-11-22T19:03:20.965Z",
+      "startedAt": null,
+      "implementedAt": null
+    },
+    "04-ronda.html": {
+      "status": "sent",
+      "queued": true,
+      "sentAt": "2026-11-22T19:03:23.198Z",
+      "startedAt": null,
+      "implementedAt": null
+    },
+    "02-entrar.html": {
+      "status": "sent",
+      "queued": true,
+      "sentAt": "2026-11-22T19:03:50.221Z",
+      "startedAt": null,
+      "implementedAt": null
+    },
+    "05-presentador.html": {
+      "status": "sent",
+      "queued": true,
+      "sentAt": "2026-11-22T19:04:04.138Z",
+      "startedAt": null,
+      "implementedAt": null
+    },
+    "06-ceremonia.html": {
+      "status": "sent",
+      "queued": true,
+      "sentAt": "2026-11-22T19:04:10.407Z",
+      "startedAt": null,
+      "implementedAt": null
+    },
+    "07-modales.html": {
+      "status": "sent",
+      "queued": true,
+      "sentAt": "2026-11-22T19:04:17.395Z",
+      "startedAt": null,
+      "implementedAt": null
+    },
+    "08-configuraciones.html": {
+      "status": "sent",
+      "queued": true,
+      "sentAt": "2026-11-22T19:04:22.097Z",
+      "startedAt": null,
+      "implementedAt": null
+    }
+  }
+}
