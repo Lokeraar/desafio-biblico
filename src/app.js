@@ -17,7 +17,7 @@ import { hayNube } from './config.js';
 import {
   SESION_MUERTA, decidirSesionJugador, decidirSalaHost, avisoSesionJugador
 } from './lib/liberar.js';
-import { animar, estadoDeSala } from './lib/orbe.js';
+import { animar, estadoDeSala, MODOS } from './lib/orbe.js';
 import { estadoConexion, resumenSinConexion, avisoSinConexion } from './lib/conexion.js';
 import {
   selectorTema, modalClave, modalCambiarClave, modalTemas,
@@ -380,6 +380,40 @@ function portadaMostrada() {
  * Se para el anterior antes de crear el nuevo: dos animaciones sobre el mismo
  * canvas se pelean y la vieja sigue viva aunque su canvas ya no exista.
  */
+/**
+ * Arranca los seis orbes de «Conectando…».
+ *
+ * TODOS CON EL MISMO MODELO, sorteado una sola vez. Lo declara el artboard
+ * `design/completo/03-sala-espera.html`: un solo modelo para los seis, elegido
+ * entre los aleatorios que hay para escoger. Se sortea entre los que
+ * `lib/orbe.js` dibuja de verdad de forma distinta, para que dos visitas no se
+ * vean iguales sin que la fila parezca un revoltijo.
+ *
+ * Los seis se guardan en `app.orbesFila` para poder pararlos juntos: dejar
+ * animaciones vivas en una vista abandonada gasta bateria sin que nadie mire.
+ */
+function arrancarOrbesFila(raiz) {
+  const fila = (raiz || document).querySelector('.orbes-fila');
+  if (!fila) return;
+  const lienzos = [...fila.querySelectorAll('canvas')];
+  if (!lienzos.length) return;
+
+  if (app.orbesFila) { app.orbesFila.forEach(o => o && o.parar()); }
+  app.orbesFila = [];
+
+  /* Cuatro modelos distintos de verdad. `solving` y `shaping` no entran: en
+     `pintarFotograma` caen al dibujo por defecto y la fila mentiria diciendo
+     que hay variedad donde no la hay. */
+  const MODELOS = ['orbits', 'globe', 'wave', 'ribbon'];
+  const estado = MODELOS[Math.floor(Math.random() * MODELOS.length)];
+
+  for (const canvas of lienzos) {
+    // `animar` recibe el estado por su nombre de MODOS, no el modo directo.
+    const nombre = Object.keys(MODOS).find(k => MODOS[k] === estado) || 'working';
+    app.orbesFila.push(animar(canvas, { estado: nombre, tamano: 34 }));
+  }
+}
+
 function arrancarOrbes(raiz) {
   const caja = (raiz || document).querySelector('.orbe-espera');
   if (!caja) return;
@@ -1808,9 +1842,26 @@ function vistaJugador(vista = 'play') {
   }
 
   if (!s) {
-    return `<main class="crecer columna centro">
-      <p class="pulso">Conectando…</p>
-    </main>`;
+    /* CONECTANDO: SEIS ORBES DEL MISMO MODELO Y LA SALIDA A LA VISTA.
+       Lo pide el artboard `design/completo/03-sala-espera.html`: seis orbes
+       pequenos en fila, con un solo modelo para todos, y «Volver» visible desde
+       el primer segundo.
+
+       Mientras conecta no hay nada que mirar: los orbes son la senal de que la
+       app esta trabajando, en vez de una pantalla quieta que parece colgada.
+       Los seis comparten modo -se sortea uno al cargar- para que se lean como
+       un grupo y no como seis cosas distintas. El dibujo sale de `lib/orbe.js`,
+       no de un degradado inventado aqui.
+       `aria-hidden` porque es decorativo: quien usa lector de pantalla ya tiene
+       el texto «Conectando…». */
+    return `
+      ${barraVolver()}
+      <main class="crecer columna centro" style="gap:1rem">
+        <div class="orbes-fila" aria-hidden="true">
+          ${'<canvas width="34" height="34"></canvas>'.repeat(6)}
+        </div>
+        <p class="pulso">Conectando…</p>
+      </main>`;
   }
 
   const r = s.round;
@@ -2743,7 +2794,10 @@ function render() {
   if (typeof requestAnimationFrame === 'function') {
     requestAnimationFrame(() => ajustarTextos($app));
     requestAnimationFrame(() => marcarFormaPortada($app));
-    requestAnimationFrame(() => arrancarOrbes($app));
+    requestAnimationFrame(() => {
+      arrancarOrbes($app);
+      arrancarOrbesFila($app);
+    });
   }
 
   // Al salir de la pantalla del televisor se suelta su sondeo: una consulta
@@ -2754,6 +2808,10 @@ function render() {
      NADIE LO MIRE. Se para siempre al cambiar de vista y se vuelve a crear en
      la siguiente. */
   if (app.orbe) { app.orbe.parar(); app.orbe = null; }
+  if (app.orbesFila) {
+    app.orbesFila.forEach(o => o && o.parar());
+    app.orbesFila = null;
+  }
 
   if (vista !== 'tv' && app.tv) {
     app.tv.parar();

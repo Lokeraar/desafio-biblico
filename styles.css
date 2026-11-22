@@ -3413,3 +3413,27 @@ body.tv .opciones { grid-template-columns: 1fr; }
   background: rgba(252, 209, 22, .24);
   outline: none;
 }
+
+/* ====================================================================
+   LOS SEIS ORBES DE «CONECTANDO».
+   --------------------------------------------------------------------
+   Christian, artboard 03: mientras conecta no hay nada que mirar, y una
+   pantalla quieta se lee como colgada. Los orbes son la senal de que la app
+   esta trabajando.
+
+   Seis, y del MISMO modelo: se sortea uno al cargar y los seis lo comparten
+   para que se lean como un grupo. Seis modelos distintos se leerian como seis
+   cosas pasando a la vez.
+
+   `flex-wrap` para que en una pantalla muy angosta bajen a dos filas en vez de
+   salirse, y `34px` fijos porque el pintor los dibuja a ese lado exacto:
+   escalarlos por CSS los deja borrosos.
+   ==================================================================== */
+.orbes-fila {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.orbes-fila canvas { display: block; width: 34px; height: 34px; }
