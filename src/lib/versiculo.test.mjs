@@ -732,12 +732,26 @@ t(reglaVers.includes('flex: 1 1 auto'),
    menciona esa propiedad, y la prueba se confundiria con la declaracion. */
 const reglaBoton = (cssVers.match(/^\.boton-ok \{[^}]*\}/m)?.[0] ?? '')
   .replace(/\/\*[\s\S]*?\*\//g, ' ');
-t(reglaBoton.includes('aspect-ratio: 1'), 'el boton sigue siendo circular');
-t(reglaBoton.includes('flex: 1 1 auto'), 'y crece con el alto disponible');
+/* EL BOTON ES CUADRADO POR CONSTRUCCION, NO POR CONFIANZA.
+   Antes esta prueba exigia `aspect-ratio: 1` con `flex: 1 1 auto`, y eso
+   congelaba el DEFECTO: medido en el navegador daba 388 x 493, un ovalo. Con
+   `flex` fijando el alto, `aspect-ratio` no tiene nada que calcular, y
+   `max-width: 100%` recorta el ancho sin bajar el alto.
+   La forma que si da un circulo es `min(100cqw, 100cqh)`: el lado del cuadrado
+   mas grande que cabe en el pie, con `container-type: size` en el pie.
+   Se comprueban los DOS ejes: si alguien cambia uno solo, vuelve el ovalo. */
+t(/width:\s*min\(100cqw,\s*100cqh\)/.test(reglaBoton),
+  'el ancho es el cuadrado mas grande que cabe en el pie');
+t(/height:\s*min\(100cqw,\s*100cqh\)/.test(reglaBoton),
+  'y el alto el mismo: con uno solo volveria el ovalo');
+t(!/aspect-ratio:\s*1/.test(reglaBoton),
+  'sin aspect-ratio: con flex fijando el alto no calcula nada, daba 388x493');
 t(!/width:\s*clamp\(11rem/.test(reglaBoton),
   'ya no tiene ancho fijo: era lo que lo dejaba chico en una pantalla alta');
-t(reglaBoton.includes('max-width: 100%'),
-  'pero nunca se sale de lo ancho de la pantalla');
+t(reglaBoton.includes('flex: 0 0 auto'),
+  'el pie no lo estira: el tamano ya esta decidido por los dos ejes');
+t(!/max-width:\s*100%/.test(reglaBoton),
+  'sin max-width: recortaba un solo eje y dejaba ovalo');
 t(!/height:\s*100%/.test(reglaBoton),
   'sin height 100%: en una columna flex el alto lo pone flex');
 
@@ -746,6 +760,8 @@ const reglaPie = (cssVers.match(/^\.pie-jugador \{[^}]*\}/m)?.[0] ?? '')
 t(reglaPie.includes('flex: 1 1 auto'), 'el pie crece para darle sitio al boton');
 t(reglaPie.includes('min-height: 0'),
   'y puede encogerse: con el teclado abierto o en apaisado no debe desbordar');
+t(reglaPie.includes('container-type: size'),
+  'el pie es contenedor de consulta: sin esto cqw y cqh no miden su caja');
 
 const reglaSalir = (cssVers.match(/^\.boton-salir \{[^}]*\}/m)?.[0] ?? '')
   .replace(/\/\*[\s\S]*?\*\//g, ' ');

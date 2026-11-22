@@ -2012,10 +2012,13 @@ body.tv .opciones { grid-template-columns: 1fr; }
     justify-content: center;
   }
 
-  /* Acostado el alto es el recurso escaso: el boton no puede pedir 58vh. */
+  /* Acostado ya no hace falta recortar: el lado sale de `min(100cqw, 100cqh)`,
+     que en el pie acostado —ancho fijo, alto de la fila— es justo el cuadrado
+     que cabe. Los `max-*` de antes sobraban y ademas mentian: recortaban solo
+     un eje y dejaban ovalo. */
   .jugador-versiculo .boton-ok {
-    max-height: 100%;
-    max-width: 100%;
+    max-height: none;
+    max-width: none;
   }
 }
 
@@ -2101,6 +2104,10 @@ body.tv .opciones { grid-template-columns: 1fr; }
      desbordar. */
   flex: 1 1 auto;
   min-height: 0;
+  /* Contenedor de consulta para el boton: `cqw` y `cqh` son el ancho y el alto
+     de ESTA caja, ya resueltos. No hay dependencia circular porque el alto del
+     pie lo pone el padre flex, no su contenido. */
+  container-type: size;
   display: flex;
   flex-direction: column;
   gap: .5rem;
@@ -2166,23 +2173,23 @@ body.tv .opciones { grid-template-columns: 1fr; }
   /* Circular y lo mas GRANDE que entre: es la tecla de un mando, se pulsa sin
      mirar.
      Antes el ancho estaba fijo (`clamp(11rem, 42vw, 15rem)`), asi que en una
-     pantalla alta sobraba medio panel vacio y en una baja el boton no cabia.
-     Ahora crece con el ALTO disponible (`flex: 1 1 auto` + `aspect-ratio: 1`)
-     y se corta solo en dos casos: cuando toca el ancho de la pantalla
-     (`max-width`) o cuando llega a su tope comodo (`max-height`).
-     `aspect-ratio` mantiene el circulo: por eso no lleva ancho fijo. */
-  flex: 1 1 auto;
+     pantalla alta sobraba medio panel vacio y en una baja el boton no cabia. */
+  /* MEDIDO: `flex: 1 1 auto` + `aspect-ratio: 1` daban 388 x 493, un ovalo.
+     `flex` fija el ALTO y `aspect-ratio` no tiene nada que calcular; `max-width`
+     recorta el ancho y el alto no baja. `height: 100%` con `width: auto` da lo
+     mismo.
+     `cqw` y `cqh` son el ancho y el alto del pie, ya resueltos: `min()` de los
+     dos es el lado del cuadrado mas grande que cabe, circular por construccion.
+     `flex: 0 0 auto` para que el pie no lo estire. */
+  flex: 0 0 auto;
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
   min-height: 0;
   align-self: center;
-  width: auto;
-  /* Sin `height: 100%`: en una columna flex el alto lo pone `flex`, y un
-     `100%` ahí se resuelve contra un padre de alto automatico. El circulo lo
-     mantiene `aspect-ratio`; el ancho sale del alto. */
-  max-width: 100%;
-  max-height: min(58vh, 22rem);
-  aspect-ratio: 1;
-  border-radius: 50%;
+  max-width: none;
+  max-height: none;
   margin-inline: auto;
+  border-radius: 50%;
   border: 3px solid rgba(255, 255, 255, .22);
   padding: .6em;
   font: inherit;
