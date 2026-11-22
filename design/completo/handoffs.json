@@ -3,19 +3,21 @@
   "chosen": "08-configuraciones.html",
   "handoffs": {
     "01-menu.html": {
-      "status": "in_progress",
+      "status": "implemented",
       "queued": false,
       "sentAt": "2026-11-22T19:03:17.603Z",
       "startedAt": "2026-11-22T19:03:39.164Z",
-      "implementedAt": null,
-      "note": "Comparando el artboard con vistaMenu() y styles.css para ver qué difiere de verdad antes de tocar nada."
+      "implementedAt": "2026-11-22T20:58:14.364Z",
+      "note": "Cuatro botones iguales (artboard) en vez de dos chicos; televisor oculto sin red, como el estado «sin red» del artboard. Configuraciones sigue tras autenticación por la regla posterior de Christian.",
+      "previewUrl": "http://127.0.0.1:8794/#/menu"
     },
     "03-sala-espera.html": {
-      "status": "sent",
+      "status": "in_progress",
       "queued": true,
       "sentAt": "2026-11-22T19:03:20.965Z",
-      "startedAt": null,
-      "implementedAt": null
+      "startedAt": "2026-11-22T20:58:28.027Z",
+      "implementedAt": null,
+      "note": "Comparando el artboard con vistaJugador() y styles.css para localizar las diferencias reales."
     },
     "04-ronda.html": {
       "status": "sent",

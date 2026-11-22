@@ -1849,7 +1849,15 @@ function vistaJugador(vista = 'play') {
         <p class="tenue centro chico" style="text-align:center; max-width:30ch">
           Espera a que el presentador lance la primera pregunta.
         </p>
-        <p class="codigo-sala" style="font-size:var(--t-2xl)">${esc(yo.name)}</p>
+        ${/* EL NOMBRE NO ES UN CODIGO.
+             Christian: «quita el monospace... por que lo pusiste?»
+             Este parrafo llevaba `class="codigo-sala"`, que es la clase del
+             codigo de sala y trae `font-family: "Courier New", monospace`.
+             El nombre de una persona se leia como un dato tecnico, y ademas
+             Courier ocupa mucho mas: por eso habia que bajarle la letra.
+             Se queda con la letra de la app y el tamano del artboard
+             (`esp-nombre`: 800 de peso, sin monoespaciada). */''}
+        <p style="font-size:var(--t-2xl);font-weight:800;margin:0;color:var(--tinta)">${esc(yo.name)}</p>
         ${/* Christian: «renombrado a Este es tu nombre/alias en esta partida».
              Dice DONDE aparece el nombre, que es el dato que le falta a quien
              acaba de escribirlo y no sabe como se vera en la tabla. */''}
