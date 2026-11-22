@@ -41,11 +41,12 @@
       "implementedAt": null
     },
     "06-ceremonia.html": {
-      "status": "sent",
+      "status": "in_progress",
       "queued": true,
       "sentAt": "2026-11-22T19:04:10.407Z",
-      "startedAt": null,
-      "implementedAt": null
+      "startedAt": "2026-11-22T22:59:32.150Z",
+      "implementedAt": null,
+      "note": "En curso: la tabla acostada ya entra 5 puestos en vez de 2 (fila 70 → 35 px, letra intacta en 21 px, medalla sin recorte, scroll dentro de la lista). Falta comparar el resto del artboard contra la app."
     },
     "07-modales.html": {
       "status": "sent",

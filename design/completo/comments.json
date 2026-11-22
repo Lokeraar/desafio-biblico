@@ -728,9 +728,10 @@
       "excerpt": "⚙️ Configuraciones La clave maestra protege los temas y las preguntas del juego. Solo el presentador la conoce. Clave maestra La clave está configurada. Puedes cambiarla cuando quieras. Cambiar la clave maestra",
       "comment": "No aparece la opción de cerrar sala, añádela para poder llegar a la pantalla de cerrar sala y/o cerrar todas.",
       "createdAt": "2026-11-22T12:02:14.940Z",
-      "status": "open",
+      "status": "resolved",
       "sentAt": "2026-11-22T12:02:14.983Z",
-      "resolvedAt": null
+      "resolvedAt": "2026-11-22T22:46:32.363Z",
+      "resolution": "Añadida la tarjeta «Salas abiertas» en las dos orientaciones (vertical y acostado), copiada del marcado real de `tarjetaSalas` en admin-ui.js: lista con código, número de jugadores y botón «Cerrar» por sala, más «Cerrar todas». No es pantalla nueva: es la tarjeta que la app ya tiene en Configuraciones y el canvas no dibujaba, así que no había forma de llegar a las dos pantallas de cierre que sí existen más abajo."
     },
     {
       "id": "xu3vocel",

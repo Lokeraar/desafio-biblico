@@ -172,6 +172,36 @@ t(!/:nth-child\(3\)/.test(reglaResalte),
   'NO resalta la tercera, que con tres jugadores es el bronce');
 t(/var\(--amarillo\)/.test(reglaResalte), 'y lo hace con el dorado del podio');
 
+/* ------------------------------------------------------------------ */
+console.log('\n=== La ceremonia acostada deja entrar cuatro puestos ===');
+
+/* El bloque acostado se EXTRAE y se mira DENTRO. Sin anclar, un
+   `.fila-clasif .puesto { height: ... }` de otra parte del archivo daria
+   verde sin que estas reglas existan: el patron se desliza al primer
+   parecido que encuentra. */
+const bloquesAcostado = [...cssCeremonia.matchAll(
+  /@media \(min-aspect-ratio: 1\/1\) \{([\s\S]*?)\n\}/g)].map(m => m[1]);
+const acostadoCeremonia = bloquesAcostado.find(b => b.includes('.fila-clasif')) ?? '';
+
+t(acostadoCeremonia !== '',
+  'hay un bloque acostado que toca la tabla de clasificacion');
+
+const sinComentarios = acostadoCeremonia.replace(/\/\*[\s\S]*?\*\//g, ' ');
+/* Se recorta el AIRE, no la letra. Si alguien "arregla" el alto encogiendo el
+   font-size, esto falla: la letra es lo unico que no se toca. */
+t(!/font-size/.test(sinComentarios),
+  'recorta relleno e interlineado, NO la letra: no toca font-size');
+t(/\.fila-clasif \{[^}]*padding:\s*\.1em/.test(sinComentarios),
+  'la fila suelta su relleno vertical');
+t(/\.fila-clasif \.puesto \{[^}]*height:\s*auto/.test(sinComentarios),
+  'el puesto suelta el alto fijo: con el, la medalla se recortaba por abajo');
+/* El defecto exacto que se midio: tocar una fila revelaba la tabla en vez de
+   desplazarla. `pan-y` en la LISTA y en las FILAS. */
+t(/\.lista-ceremonia,[\s\S]*?\.fila-clasif \{[^}]*touch-action:\s*pan-y/.test(sinComentarios),
+  'el scroll arranca aunque el toque empiece en una fila');
+t(!/touch-action:\s*none/.test(sinComentarios),
+  'y no con none: eso mataria el scroll ademas de arreglarlo');
+
 console.log('\n===============================');
 console.log(` ${ok} correctas, ${fail} fallas`);
 console.log('===============================');

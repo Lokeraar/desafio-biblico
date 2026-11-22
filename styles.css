@@ -1003,6 +1003,39 @@ body.tv .qr-tv { max-width: clamp(220px, 34vmin, 380px); }
   -webkit-mask-image: linear-gradient(to bottom, #000 94%, transparent 100%);
 }
 
+/* ====================================================================
+   LA CEREMONIA ACOSTADA: QUE ENTREN CUATRO PUESTOS, NO DOS.
+   --------------------------------------------------------------------
+   Acostado el alto es el recurso escaso. Medido antes de esto, en 844x390:
+   fila de 70 px y solo 2 puestos enteros de 12 en la lista.
+
+   Lo que se recorta NO es la letra: se recorta el AIRE. El relleno vertical y
+   el interlineado bajan, y la letra se queda en 21 px, que es lo que se lee.
+
+   El `.puesto` tambien baja su interlineado y suelta el alto fijo: mantenia
+   32 px de caja con un interlineado que no cabia, y era el que recortaba la
+   medalla por abajo.
+   ==================================================================== */
+@media (min-aspect-ratio: 1/1) {
+  .fila-clasif { padding: .1em .75em; }
+  .fila-clasif .nombre,
+  .fila-clasif .puntos,
+  .fila-clasif .puesto { line-height: 1.2; }
+  /* `height: auto`: con alto fijo la caja medía menos que el emoji con su
+     interlineado, y la medalla se recortaba. */
+  .fila-clasif .puesto { height: auto; min-width: 2.25rem; }
+  .lista-ceremonia { gap: .12rem; }
+
+  /* EL SCROLL ARRANCA AUNQUE EL TOQUE EMPIECE EN UNA FILA.
+     `touch-action: pan-y` en la lista y en sus filas: el gesto vertical se
+     queda para desplazar y no se lo lleva el manejador de toque de la
+     ceremonia. Sin esto, arrastrar desde una fila se leía como un toque y
+     revelaba la tabla en vez de moverla.
+     `pan-y` y no `none`: `none` mataria el scroll. */
+  .lista-ceremonia,
+  .fila-clasif { touch-action: pan-y; }
+}
+
 /* --- una fila revelada --- */
 .fila-rev {
   display: grid;
