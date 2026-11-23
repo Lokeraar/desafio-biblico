@@ -41,19 +41,20 @@
       "implementedAt": null
     },
     "06-ceremonia.html": {
-      "status": "in_progress",
+      "status": "implemented",
       "queued": true,
       "sentAt": "2026-11-22T19:04:10.407Z",
       "startedAt": "2026-11-22T22:59:32.150Z",
-      "implementedAt": null,
-      "note": "En curso: la tabla acostada ya entra 5 puestos en vez de 2 (fila 70 → 35 px, letra intacta en 21 px, medalla sin recorte, scroll dentro de la lista). Falta comparar el resto del artboard contra la app."
+      "implementedAt": "2026-11-22T23:42:47.218Z",
+      "note": "Implementado: las nueve piezas del artboard ya existen en la app (podio, confeti, marco-oro, fila-clasif, lista-ceremonia, ceremonia-footer, título, pista, felicitación). Lo que faltaba era la orientación acostada y quedó medido: fila 70 → 35 px, 5 puestos enteros en vez de 2, letra intacta en 21 px, medalla sin recorte, scroll dentro de la lista y `touch-action: pan-y` para poder arrastrar desde una fila. Vertical sigue igual (70 px, 9 puestos)."
     },
     "07-modales.html": {
-      "status": "sent",
+      "status": "in_progress",
       "queued": true,
       "sentAt": "2026-11-22T19:04:17.395Z",
-      "startedAt": null,
-      "implementedAt": null
+      "startedAt": "2026-11-22T23:12:00.277Z",
+      "implementedAt": null,
+      "note": "En curso: comparando los nueve modales del artboard con admin-ui.js y versiculo.js."
     },
     "08-configuraciones.html": {
       "status": "sent",
