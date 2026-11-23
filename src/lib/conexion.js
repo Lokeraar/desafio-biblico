@@ -3,7 +3,7 @@
    ---------------------------------------------------------------------
    QUE SE PUEDE JUGAR CUANDO NO HAY RED.
 
-   Christian: «"Sin modo local" se renombra a "Sin conexión", los usuarios ni
+   DECISION DE NOMBRES: «"Sin modo local" se renombra a "Sin conexión", los usuarios ni
    siquiera entenderian que significa el primer termino. Y se deberian mostrar
    en la pantalla todo lo que se tenga guardado en cache en ese modo "sin
    conexion"».

@@ -42,8 +42,8 @@
 
   /* LA ESCALA ES UNA SOLA, EN TODAS LAS PANTALLAS.
    *
-   * Christian: «la letra se ve muy pequena dentro de la app y hay algunos
-   * textos que no se leen bien... deberia ser una letra... normal».
+   * DECISION: la letra se ve muy pequena dentro de la app y hay algunos
+   * textos que no se leen bien; deberia ser una letra normal.
    *
    * POR QUE ESTABA MAL. Esta escala es la de partida (telefono), y arrancaba
    * en `clamp(1rem, ...)`: 1rem son 16 px = 12 pt. Habia OTRA escala mas
@@ -111,11 +111,11 @@ body {
   max-height: 100dvh;
   /* SE PUEDE DESPLAZAR, no se corta.
    *
-   * Christian: «Al pedir que las paginas cuyo contenido pueda verse completo
-   * sin necesidad de scrollear se muestre sin hacerlo no significa que no se
-   * pueda, es solo una forma de decir que se aproveche al maximo las
-   * dimensiones antes de requerir scrollear, no es un bloqueo, si en algun
-   * momento se necesita scrollear, debe permitirlo».
+   * REGLA DEL PROYECTO: al pedir que las paginas cuyo contenido pueda verse
+   * completo sin necesidad de scrollear se muestre sin hacerlo, no significa
+   * que no se pueda. Es solo una forma de decir que se aproveche al maximo las
+   * dimensiones antes de requerir scrollear. No es un bloqueo: si en algun
+   * momento se necesita scrollear, debe permitirlo.
    *
    * Estaba en `overflow: hidden`, que CORTA lo que no cabe: si el ajuste no
    * lograba que todo entrara (un telefono muy bajito, el teclado abierto, un
@@ -1425,8 +1425,8 @@ body.tv .qr-tv { max-width: clamp(220px, 34vmin, 380px); }
 .juego-tarjeta {
   /* FLEX CON ENVOLTURA, no una rejilla de tres columnas fijas.
    *
-   * Christian: «en menu vertical cuando selecciono uno y aparece que esta
-   * seleccionado se corta el texto y no se lee completo». La causa era la
+   * DEFECTO: en menu vertical, al seleccionar uno y aparecer que esta
+   * seleccionado, el texto se cortaba y no se leia completo. La causa era la
    * tercera columna: la insignia «Seleccionado» es mas larga que «Elegible»,
    * y al crecer se comia el ancho del nombre, que quedaba aplastado.
    *
@@ -1978,8 +1978,8 @@ body.tv .opciones { grid-template-columns: 1fr; }
   /* El versiculo se queda con TODO el espacio de arriba y el boton con el de
      abajo. Antes cada pieza medía lo suyo y sobraba aire repartido entre
      todas: el boton quedaba chico en el centro de una pantalla vacia. Lo
-     pidio Christian: el versiculo ocupa el espacio superior y el boton abarca
-     la mayor cantidad de ancho y alto posible sin dejar de ser un circulo.
+     DECISION: el versiculo ocupa el espacio superior y el boton abarca la
+     mayor cantidad de ancho y alto posible sin dejar de ser un circulo.
      No lleva `height: 100%`: `.pantalla` ya es columna flex con
      `min-height: 100dvh`, y un alto fijo ahí pelearía con el teclado abierto. */
 }
@@ -2084,8 +2084,7 @@ body.tv .opciones { grid-template-columns: 1fr; }
   color: var(--tinta-suave);
   /* SIN `text-transform: uppercase`.
    *
-   * Christian: la referencia «no debe estar en mayusculas, sino en caso de
-   * titulo». La mayuscula sostenida es un recurso de etiqueta de interfaz; en
+   * DECISION: la referencia no va en mayusculas, sino en caso de titulo. La mayuscula sostenida es un recurso de etiqueta de interfaz; en
    * un dato como «2 Corintios 3:2» obliga a leer letra por letra y ademas
    * rompe los nombres propios, que ya vienen bien escritos desde la base.
    *
@@ -2115,8 +2114,8 @@ body.tv .opciones { grid-template-columns: 1fr; }
   flex: 1 1 auto;
   display: block;
   /* ARRIBA Y A LA IZQUIERDA, no centrado.
-     Christian: «El texto debe comenzar de arriba hacia abajo, de izquierda a
-     derecha, igualmente en las otras pantallas verticales».
+     DECISION: el texto comienza de arriba hacia abajo, de izquierda a
+     derecha, igualmente en las otras pantallas verticales.
      Estaba en `margin-block: auto`, que centra el bloque en el alto que sobra:
      el ojo no sabe donde empieza a leer, y con huecos el renglon se descoloca
      solo. `margin-block: 0` lo pega al borde superior de su caja y
@@ -2296,8 +2295,8 @@ body.tv .opciones { grid-template-columns: 1fr; }
 .cuerpo-tv {
   flex: 1 1 auto;
   display: flex;
-  /* Arriba y a la izquierda: el televisor tambien. Christian: «El texto debe
-     comenzar de arriba hacia abajo, de izquierda a derecha». Centrado, el
+  /* Arriba y a la izquierda: el televisor tambien. DECISION: el texto comienza
+     de arriba hacia abajo, de izquierda a derecha. Centrado, el
      versiculo flotaba en medio de la pantalla y el ojo no tenia donde anclar. */
   align-items: flex-start;
   justify-content: flex-start;
@@ -2831,9 +2830,9 @@ body.tv .opciones { grid-template-columns: 1fr; }
   padding-bottom: 0;
   /* EL MENU NO TIENE SCROLL PROPIO: scrollea la PAGINA.
    *
-   * Christian: «en menu no puedo deslizar desde cualquier parte, solo si
-   * deslizo pisando inicialmente la portada, no deberia ser asi sino en
-   * general».
+   * DEFECTO: en menu no se podia deslizar desde cualquier parte, solo si se
+   * deslizaba pisando inicialmente la portada. No deberia ser asi, sino en
+   * general.
    *
    * LA CAUSA ERA ESTE PAR. `overflow-y: auto` convertia el cuerpo en un
    * contenedor con scroll propio, y `overscroll-behavior: contain` le prohibe
@@ -2874,9 +2873,9 @@ body.tv .opciones { grid-template-columns: 1fr; }
 
   /* LETTERBOXING PARA LA PORTADA ANCHA.
    *
-   * Christian: «en menu horizontal si la imagen de portada es una imagen
-   * horizontal permite que haya letterboxing a fin de que se pueda ver
-   * completa, si es vertical no hace falta».
+   * DECISION: en menu horizontal, si la imagen de portada es horizontal se
+   * deja con letterboxing para que se pueda ver completa; si es vertical no
+   * hace falta.
    *
    * Acostado la portada ocupa una columna alta y angosta. Una imagen ancha
    * metida ahi con `cover` se recorta por los lados y se pierde justo lo que
@@ -2906,9 +2905,10 @@ body.tv .opciones { grid-template-columns: 1fr; }
 
   /* Las tres tarjetas en una fila: acostado hay ancho y falta alto. */
   .menu-lienzo .menu-juegos {
-    /* VARIAS FILAS si hace falta, no una sola aplastada. Christian: «en menu
-       horizontal en la parte de escoger el juego no se lee el nombre del
-       juego, usa varias filas para distintos juegos si hace falta».
+    /* VARIAS FILAS si hace falta, no una sola aplastada. DECISION: en menu
+       horizontal, en la parte de escoger el juego, el nombre del juego no se
+       lee con una sola fila: usa varias filas para distintos juegos si hace
+       falta.
        Con las tres tarjetas en una fila, cada una se quedaba con un tercio del
        ancho y el nombre no cabia. */
     flex-direction: row;
@@ -2928,8 +2928,8 @@ body.tv .opciones { grid-template-columns: 1fr; }
 /*
  * LOS RÓTULOS DE LOS CAMPOS DEL PRESENTADOR, EN UNA SOLA LÍNEA.
  *
- * Christian: «ajústale el text-fitting para que quepan en una sola línea
- * para que así sus Select puedan desplazarse hacia arriba un poco».
+ * DECISION: text-fitting para que quepan en una sola linea, para que sus
+ * Select puedan desplazarse hacia arriba un poco.
  *
  * `white-space: nowrap` es OBLIGATORIO aquí, y es la trampa que ya costó
  * tiempo en este proyecto: con la etiqueta partida en dos renglones, el
@@ -2944,8 +2944,8 @@ body.tv .opciones { grid-template-columns: 1fr; }
 /*
  * EL ORBE DE ESPERA.
  *
- * Christian: en la sala de espera, «que aparezca en grande y de manera
- * aleatoria algunos thinking-orbs animados gratuitos».
+ * DECISION: en la sala de espera, aparecen en grande y de manera aleatoria
+ * algunos thinking-orbs animados.
  *
  * Dice «la app sigue trabajando». Sin el, una pantalla que no cambia durante
  * un minuto se lee como un cuelgue. El dibujo lo hace `lib/orbe.js`, que
@@ -2956,9 +2956,8 @@ body.tv .opciones { grid-template-columns: 1fr; }
  * pintor con un desfase de tiempo, no aqui.
  */
 /* EL ORBE LLENA SU CAJA Y EL TEXTO VA DE PIE.
-   Christian, en el artboard 03: «agrandalo de tamano que abarque esa caja
-   hasta encima del esperando al presentador y esperando al presentador
-   ponlo como footer».
+   SEGUN EL ARTBOARD 03: el orbe se agranda al tamano de su caja, por encima
+   del texto, y «esperando al presentador» va como pie.
    Antes era `flex: 0 0 auto` con el canvas de 64 px y el texto pegado: el
    orbe era un adorno en una esquina. Ahora la caja toma el alto que sobra,
    el globo crece y el rotulo se queda abajo, separado por una linea fina. */
@@ -3048,9 +3047,8 @@ body.tv .opciones { grid-template-columns: 1fr; }
 /*
  * «JUEGO» Y SU NOMBRE, ARRIBA A LA DERECHA DEL PANEL DEL PRESENTADOR.
  *
- * Christian: «en presentador horizontal y vertical ponle arriba a la derecha
- * de la pantalla la palabra Juego y debajo de el en una segunda fila el nombre
- * del juego».
+ * DECISION: en presentador, horizontal y vertical, «Juego» va arriba a la
+ * derecha de la pantalla y debajo, en una segunda fila, el nombre del juego.
  *
  * Dos filas de verdad: la etiqueta arriba (letra chica, color tenue) y el
  * nombre debajo (letra de contenido, en blanco). La jerarquia sale del color y
@@ -3085,8 +3083,8 @@ body.tv .opciones { grid-template-columns: 1fr; }
   color: var(--tinta);
   line-height: 1.2;
   /* UNA SOLA FILA, con el ajuste encogiendo la letra.
-     Christian, sobre la sala de espera: «Usa text-fitting, que quepa en 1 sola
-     fila». La capacidad esta declarada en `ROLES` de `lib/ajuste.js` con
+     DECISION SOBRE LA SALA DE ESPERA: text-fitting, que quepa en 1 sola fila.
+     La capacidad esta declarada en `ROLES` de `lib/ajuste.js` con
      `renglones: 1`.
 
      `white-space: nowrap` NO es opcional: es la trampa ya pagada en este

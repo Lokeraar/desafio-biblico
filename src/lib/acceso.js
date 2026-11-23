@@ -3,7 +3,7 @@
    ---------------------------------------------------------------------
    QUÉ PANTALLAS NO SE ABREN SIN LA CLAVE MAESTRA.
 
-   Christian: «se puede solicitar la clave y que solo se entre si es correcta
+   REGLA DEL PROYECTO: se puede solicitar la clave y solo se entra si es correcta
    y que la informacion se muestre despues de la autenticacion. todo lo
    relacionado al proyecto, osea menu de crear salas, panel del presentador y
    configuracion del proyecto y presentacion, deberian estar ocultos antes de

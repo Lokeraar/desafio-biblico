@@ -1,11 +1,10 @@
 /* Prueba de «acceso»: puro cálculo, sin navegador y sin red.
 
-   Lo que se protege, con las palabras de Christian:
-   «se puede solicitar la clave y que solo se entre si es correcta y que la
-   informacion se muestre despues de la autenticacion. todo lo relacionado al
-   proyecto, osea menu de crear salas, panel del presentador y configuracion
-   del proyecto y presentacion, deberian estar ocultos antes de la
-   autenticacion».
+   LO QUE SE PROTEGE, en forma de REGLA DEL PROYECTO (no como cita textual):
+   se puede solicitar la clave y solo se entra si es correcta; la informacion
+   se muestra despues de la autenticacion; todo lo relacionado al proyecto —
+   menu de crear salas, panel del presentador, configuracion del proyecto y
+   presentacion— esta oculto antes de la autenticacion.
 
    La regla, en una linea: el panel del presentador y la configuracion NO se
    abren sin clave; el menu, la entrada del jugador y el televisor SI.

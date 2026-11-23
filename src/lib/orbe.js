@@ -195,7 +195,7 @@ export function animar(canvas, { estado = 'working', tamano = 64, reducido = nul
 
   let id = null;
   let vivo = true;
-  /* DESFASE SORTEADO: Christian pidio que los orbes aparezcan «de manera
+  /* DESFASE SORTEADO: los orbes aparecen «de manera
      aleatoria». Dos partidas seguidas no arrancan en el mismo fotograma, asi
      que no se ve el mismo dibujo repetido. Es un desfase de tiempo, no un
      cambio de forma: el estado sigue siendo el que corresponde. */

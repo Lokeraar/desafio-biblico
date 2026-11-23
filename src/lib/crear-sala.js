@@ -3,8 +3,8 @@
    ---------------------------------------------------------------------
    ¿SE PUEDE CREAR LA SALA, O FALTA ALGO ANTES?
 
-   Christian: «hay que solicitar la clave maestra para poder crear la sala, si
-   la introduce incorrectamente no se crea».
+   REGLA DEL PROYECTO: hay que solicitar la clave maestra para poder crear la
+   sala; si se introduce incorrectamente, la sala no se crea.
 
    La decisión no toca nada: recibe lo que hay en el estado y dice QUÉ TOCA
    hacer. Así se puede probar sin navegador y sin servidor, que es el mismo

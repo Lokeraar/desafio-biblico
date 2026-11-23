@@ -1,8 +1,8 @@
 /* Prueba de «crear sala»: puro cálculo, sin navegador y sin servidor.
 
-   Lo que se protege aquí, con las palabras de Christian:
-   «hay que solicitar la clave maestra para poder crear la sala, si la
-   introduce incorrectamente no se crea».
+   LO QUE SE PROTEGE, en forma de REGLA DEL PROYECTO (no como cita textual):
+   hay que solicitar la clave maestra para poder crear la sala; si se introduce
+   incorrectamente, la sala no se crea.
 
    Las tres reglas, y la tercera es la que se olvida:
      1. Sin tema no se crea, y NO se pide la clave (pedirla para después

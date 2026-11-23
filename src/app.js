@@ -362,9 +362,9 @@ function portadaMostrada() {
 /*
  * SI LA PORTADA ES ANCHA O ALTA, MARCADO EN EL PROPIO ELEMENTO.
  *
- * Christian: «en menu horizontal si la imagen de portada es una imagen
- * horizontal permite que haya letterboxing a fin de que se pueda ver completa,
- * si es vertical no hace falta».
+ * DECISION DE DISENO, no cita: en menu horizontal, si la imagen de portada es
+ * horizontal se deja con letterboxing para que se vea completa; si es vertical
+ * no hace falta.
  *
  * El CSS no puede mirar la proporcion de una imagen: `object-fit: contain` y
  * `cover` son decisiones fijas. Hay que preguntarle a la imagen ya cargada
@@ -421,7 +421,7 @@ function arrancarOrbes(raiz) {
   if (!canvas) return;
   if (app.orbe) { app.orbe.parar(); app.orbe = null; }
   /* EL TAMANO SALE DE LA CAJA, no de un 64 fijo.
-     Christian: «agrandalo de tamano que abarque esa caja». Se mide el globo ya
+     El globo se agranda al tamano de su caja. Se mide el globo ya
      escrito en el DOM y se pinta a ese lado. Se fija en PIXELES DEL CANVAS y no
      por CSS: escalar por CSS deja los puntos borrosos.
      El minimo y el maximo evitan dos extremos: un canvas de 0 px no se ve, y
@@ -744,9 +744,9 @@ function lemaHTML() {
 /*
  * «JUEGO» Y SU NOMBRE, ARRIBA A LA DERECHA DEL PANEL DEL PRESENTADOR.
  *
- * Christian: «en presentador horizontal y vertical ponle arriba a la derecha
- * de la pantalla la palabra Juego y debajo de el en una segunda fila el nombre
- * del juego».
+ * DECISION DE DISENO, no cita: en presentador, horizontal y vertical, «Juego»
+ * va arriba a la derecha de la pantalla y debajo, en una segunda fila, el
+ * nombre del juego.
  *
  * Son DOS filas de verdad, no un texto con un separador: la palabra es la
  * etiqueta, el nombre es el dato, y se leen en jerarquia. `aria-label` en el
@@ -842,9 +842,9 @@ function vistaMenu() {
         ${/*
           LO DEL PRESENTADOR NO SE MUESTRA SIN CLAVE.
 
-          Christian: «todo lo relacionado al proyecto -menu de crear salas,
-          panel del presentador, configuracion y presentacion- debe estar
-          oculto antes de la autenticacion».
+          REGLA DEL PROYECTO: todo lo relacionado al proyecto —menu de crear
+          salas, panel del presentador, configuracion y presentacion— esta
+          oculto antes de la autenticacion.
 
           Pero UNA puerta tiene que quedar a la vista: si se esconden todas,
           no hay forma de autenticarse y la app se queda sin entrada. La que
@@ -1789,9 +1789,8 @@ function vistaJugador(vista = 'play') {
    * Pantalla propia SOLO aqui: al abrir el formulario no se muestra nada de
    * esto (seria hablar de una sala que la persona no ha mencionado), y en la
    * partida tampoco. Es la respuesta a un intento concreto, con el codigo que
-   * se probo. Lo pidio Christian: esa pantalla «solamente debe aparecer si el
-   * usuario intenta ingresar nuevamente a esa misma sala ingresando el codigo
-   * pero ya la sala cerro». */
+   * se probo. Esa pantalla aparece SOLAMENTE si el usuario intenta ingresar
+   * de nuevo a la misma sala con su codigo y la sala ya cerro. */
   if (!yo && app.entradaRechazada) {
     return `
       <main class="crecer columna centro" style="gap:1rem">
@@ -1890,8 +1889,8 @@ function vistaJugador(vista = 'play') {
   if (!r) {
     return `
       ${/* EL ROTULO DEL JUEGO VA EN LA CABECERA DE LA PANTALLA, no dentro del
-           `main` central. Christian: «Esto y el nombre del juego van en la parte
-           superior derecha de la pantalla, no de la caja».
+           `main` central. DECISION DE DISENO: «Juego» y el nombre del juego
+           van en la parte superior derecha de la pantalla, no de la caja.
            `barraVolver` acepta un `extra` que ya se coloca a la derecha con
            `space-between`, asi que no hace falta marcado nuevo. */''}
       ${barraVolver({ extra: rotuloJuego() })}
@@ -1901,7 +1900,6 @@ function vistaJugador(vista = 'play') {
           Espera a que el presentador lance la primera pregunta.
         </p>
         ${/* EL NOMBRE NO ES UN CODIGO.
-             Christian: «quita el monospace... por que lo pusiste?»
              Este parrafo llevaba `class="codigo-sala"`, que es la clase del
              codigo de sala y trae `font-family: "Courier New", monospace`.
              El nombre de una persona se leia como un dato tecnico, y ademas
@@ -1909,8 +1907,7 @@ function vistaJugador(vista = 'play') {
              Se queda con la letra de la app y el tamano del artboard
              (`esp-nombre`: 800 de peso, sin monoespaciada). */''}
         <p style="font-size:var(--t-2xl);font-weight:800;margin:0;color:var(--tinta)">${esc(yo.name)}</p>
-        ${/* Christian: «renombrado a Este es tu nombre/alias en esta partida».
-             Dice DONDE aparece el nombre, que es el dato que le falta a quien
+        ${/* Dice DONDE aparece el nombre, que es el dato que le falta a quien
              acaba de escribirlo y no sabe como se vera en la tabla. */''}
         <p class="chico tenue centro" style="text-align:center; max-width:30ch">
           Este es tu nombre/alias en esta partida
@@ -3096,8 +3093,8 @@ document.addEventListener('click', async ev => {
       }
 
       /* LA CLAVE MAESTRA, PRIMERO.
-         Christian: «hay que solicitar la clave maestra para poder crear la
-         sala, si la introduce incorrectamente no se crea».
+         REGLA DEL PROYECTO: hay que solicitar la clave maestra para poder
+         crear la sala; si se introduce incorrectamente, la sala no se crea.
 
          El boton que crea salas es UNO solo (`app.js:1088`) y su manejador es
          comun a los dos juegos: `app.juegoElegido` solo decide que preguntas se
@@ -4034,8 +4031,8 @@ addEventListener('pagehide', () => {
           if (decision === 'esperar') {
             /* REINTENTA, NO SOLO AVISA.
              *
-             * Christian: «en el “Tu sala sigue abierta” debe efectivamente
-             * reintentar conectarse a la sala funcionalmente». Tenia razon:
+             * «Tu sala sigue abierta» debe reintentar conectarse a la sala de
+             * verdad, funcionalmente. El motivo:
              * pedirle al presentador que recargue a mano es pedirle que haga
              * el trabajo de la app, en medio de una partida y con gente
              * mirando.
@@ -4194,7 +4191,7 @@ document.addEventListener('submit', async ev => {
       return;
     }
     /* CREAR LA SALA, ya con la clave verificada.
-       Christian: «si la introduce incorrectamente no se crea». Acertando, se
+       REGLA DEL PROYECTO: si la introduce incorrectamente no se crea. Acertando, se
        crea. El modal se cierra ANTES de crearla para que la pantalla del
        presentador no quede tapada por el fondo oscuro. */
     if (para === 'crear-sala') {

@@ -421,8 +421,8 @@ export function ajustarGrupo(els, { pasos, renglones, gracia, categoria, llenar 
   /*
    * CON `llenar`, EL TECHO Y LA CAPACIDAD SALEN DE LA CAJA.
    *
-   * Es lo que pidió Christian: «que cada pregunta entre en el máximo de sus
-   * dimensiones de campo de escritura». Un tamaño fijo no puede hacer eso: en
+   * REGLA DEL PROYECTO: cada pregunta entra en el máximo de sus
+   * dimensiones de campo de escritura. Un tamaño fijo no puede hacer eso: en
    * una caja alta desperdicia la mitad del espacio y en una baja desborda.
    *
    * Se calcula cuántos renglones caben en el alto disponible y se arranca
@@ -546,9 +546,9 @@ export const ROLES = [
   { sel: '.juego-tarjeta .insignia', categoria: 'etiqueta', renglones: 1 },
   /* NOMBRES Y DESCRIPCIONES DEL MENÚ: 2 + 1, no 1 + 1.
    *
-   * Christian lo declaró el 21/11/2026: «en menu horizontal en la parte de
-   * escoger el juego no se lee el nombre del juego, usa varias filas para
-   * distintos juegos si hace falta».
+   * DECISION DEL 21/11/2026: en menu horizontal, en la parte de escoger el
+   * juego, el nombre del juego no se lee con una sola fila: usa varias filas
+   * para distintos juegos si hace falta.
    *
    * Por qué estaba mal en 1 + 1: con UNA sola línea, «Completar el versículo»
    * y su descripción no caben en el ancho de una tarjeta, así que el ajuste
@@ -562,8 +562,7 @@ export const ROLES = [
   { sel: '.juego-tarjeta .nombre', categoria: 'contenido', renglones: 2 },
   /* TRES renglones para la descripcion, no dos.
    *
-   * Christian: «deberia ser una letra... normal. no ajustada al espacio
-   * disponible». Con letra normal, la descripcion de «Completar el
+   * DECISION: una letra normal, no ajustada al espacio disponible. Con letra normal, la descripcion de «Completar el
    * versiculo» no cabe en dos renglones de 257 px: medido, el ajuste la
    * dejaba en 11 pt en el telefono y 9 pt acostado, que es exactamente lo que
    * el rechaza. La letra no se encoge: se le da el renglon que necesita. */
@@ -601,8 +600,8 @@ export const ROLES = [
   { sel: '.jugador-versiculo .ref, .jugador-versiculo .aviso, .barra-jugador',
     categoria: 'contenido', renglones: 1 },
   /* `llenar: true`: el texto crece hasta llenar su caja, en vez de quedarse en
-     un techo fijo. Es lo que pidio Christian: «que cada pregunta entre en el
-     maximo de sus dimensiones de campo de escritura». En el participante la
+     un techo fijo. REGLA DEL PROYECTO: cada pregunta entra en el maximo de sus
+     dimensiones de campo de escritura. En el participante la
      caja es alta y el versiculo es el contenido que hay que leer; en el
      televisor, mas aun. El tope de 40 pt evita que un versiculo de tres
      palabras se convierta en un cartel. */
@@ -676,17 +675,17 @@ export const ROLES = [
      va a su lado, para que los dos se ajusten a la vez y no queden de dos
      tamaños. */
   /* LOS RÓTULOS DEL FORMULARIO DEL PRESENTADOR, A UNA LÍNEA.
-     Christian: «ajústale el text-fitting para que quepan en una sola línea
-     para que así sus Select puedan desplazarse hacia arriba un poco».
+     DECISION: text-fitting para que quepan en una sola linea, para que sus
+     Select puedan desplazarse hacia arriba un poco.
      Con dos renglones, los dos rótulos empujaban los selects hacia abajo.
      Ahora el ajuste encoge el texto hasta que entra en uno. */
   { sel: '.rotulo-campo', categoria: 'contenido', renglones: 1 },
 
   /* EL RÓTULO DEL JUEGO, 1 RENGLÓN.
-     Christian, sobre la sala de espera: «Usa text-fitting, que quepa en 1 sola
-     fila». Esta decisión SUPERA la anterior del mismo día, que pedía 2 + 1
-     («Text-marketing a 2+1»): se cambia porque el usuario cambió el criterio,
-     no porque la prueba estorbara.
+     DECISION SOBRE LA SALA DE ESPERA: text-fitting, que quepa en 1 sola fila.
+     Esta decisión SUPERA la anterior del mismo día, que pedía 2 + 1
+     («Text-marketing a 2+1»): se cambia porque cambió el criterio, no porque
+     la prueba estorbara.
 
      En vertical el rótulo ya no comparte fila con «← Menú» y «En línea» (no
      caben: sobran 158 px), así que tiene los 358 px enteros y entra a tamaño

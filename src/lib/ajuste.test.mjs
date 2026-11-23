@@ -146,8 +146,8 @@ t(pregunta.every(r => /versiculo|enunciado|fila-entre/.test(r.sel)),
    exactamente sus cinco selectores, y esta excepcion no puede crecer sin que
    alguien la vea declarada aqui.
 
-   DECISION VIGENTE: 1 RENGLON. Christian, sobre la sala de espera: «Usa
-   text-fitting, que quepa en 1 sola fila».
+   DECISION VIGENTE: 1 RENGLON. Sobre la sala de espera: text-fitting, que
+   quepa en 1 sola fila.
    SUPERA la decision anterior del mismo dia, que pedia 2 + 1 («Text-marketing a
    2+1»). Se cambia porque el usuario cambio el criterio, no porque la prueba
    estorbara: queda escrito cual manda y por que.
@@ -480,8 +480,8 @@ t(rolOcultar?.sel.startsWith('.modal '),
 /* ------------------------------------------------------------------ */
 console.log('=== El texto llena su caja: alto, no solo ancho ===');
 
-/* Lo pidio Christian: «usa cualquier medida que permita que cada pregunta
-   entre en el maximo de sus dimensiones de campo de escritura». Antes el
+/* REGLA DEL PROYECTO: usa cualquier medida que permita que cada pregunta
+   entre en el maximo de sus dimensiones de campo de escritura. Antes el
    ajuste solo miraba el ANCHO y el techo era un numero fijo: en una caja alta
    dejaba medio palmo vacio. */
 
@@ -561,8 +561,8 @@ console.log('=== El techo se calcula, no se elige ===');
 
 /* Un renglon mide `font-size x interlineado`. El tamano mas grande que cabe
    en un alto dado es `alto / interlineado`: pasarse desborda, quedarse corto
-   desperdicia el campo. Christian: «el maximo de su campo calculado, no
-   fijado a mano, sin desbordar ni cortarse». */
+   desperdicia el campo. El maximo de su campo calculado, no fijado a mano,
+   sin desbordar ni cortarse. */
 const estiloTecho = (o) => () => ({
   paddingTop: '0px', paddingBottom: '0px',
   fontSize: '16px', lineHeight: '22.4px',   // 1.4 = el interlineado del juego
