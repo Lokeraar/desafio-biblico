@@ -5,7 +5,7 @@
      - ese aviso miraba `esLocalDisponible()`, que mide BroadcastChannel y no
        la conexion: hablaba de otra cosa;
      - cuando no hay red no se decia QUE se puede jugar igual. */
-import { estadoConexion, resumenSinConexion, avisoSinConexion } from './conexion.js';
+import { estadoConexion, resumenSinConexion, avisoSinConexion, traducirError } from './conexion.js';
 
 let ok = 0, fail = 0;
 const t = (c, m) => { if (c) { ok++; console.log('  ok   ' + m); } else { fail++; console.log('  FALLA ' + m); } };
@@ -72,6 +72,33 @@ t(/1 juego y 1 pregunta\./.test(uno), 'singular correcto con un juego y una preg
 t(avisoSinConexion({ juegos: 0, preguntas: 0, hayAlgo: false }) === null,
   'sin nada guardado no se promete nada');
 t(avisoSinConexion(null) === null, 'sin resumen no hay aviso');
+
+console.log('\n=== Los codigos del motor, traducidos a frases ===');
+
+/* LA TABLA DE ERRORES ESTA EN UN MODULO Y TIENE PRUEBAS.
+   Antes vivia en `app.js`, que ninguna suite importa: no habia forma de
+   comprobar que un codigo tuviera frase. Y ese fue el defecto: `red` caia al
+   final de la tabla y se pintaba tal cual, «red». */
+t(traducirError('red') === 'No hay conexión. Tu lugar sigue guardado.',
+  'la red sin conexion dice que el lugar del jugador sigue guardado');
+t(!/^red$/.test(traducirError('red')),
+  'y no se pinta el codigo crudo');
+t(/conexión/i.test(traducirError('red')),
+  'ademas dice que es un problema de conexion');
+
+/* El texto del artboard 03-sala-espera, para que no se cambie por gusto. */
+t(traducirError('red').includes('Tu lugar sigue guardado'),
+  'el texto es el que pide el artboard 03-sala-espera');
+
+/* Un codigo desconocido se devuelve tal cual: no se inventa una frase. */
+t(traducirError('codigo_inventado') === 'codigo_inventado',
+  'un codigo desconocido se devuelve tal cual, sin inventar');
+t(traducirError('') === 'Algo salió mal.',
+  'y un codigo vacio da el mensaje general');
+
+/* El error de despliegue se traduce aparte: es de PostgREST, no del usuario. */
+t(/todavía no tiene esta función/.test(traducirError('Could not find the function')),
+  'el error de despliegue se explica sin dejar de intentarlo');
 
 console.log('');
 console.log(fail === 0

@@ -18,7 +18,7 @@ import {
   SESION_MUERTA, decidirSesionJugador, decidirSalaHost, avisoSesionJugador
 } from './lib/liberar.js';
 import { animar, estadoDeSala, MODOS } from './lib/orbe.js';
-import { estadoConexion, resumenSinConexion, avisoSinConexion } from './lib/conexion.js';
+import { estadoConexion, resumenSinConexion, avisoSinConexion, traducirError } from './lib/conexion.js';
 import {
   selectorTema, modalClave, modalCambiarClave, modalTemas,
   modalPreguntas, modalFormPregunta, vistaConfig, validarPregunta,
@@ -608,66 +608,11 @@ async function accionHost(nombre, ...args) {
   }
 }
 
-/**
- * Traduce los códigos del motor a frases que se entiendan.
- * La base devuelve códigos en español (`nombre_ocupado`), pero un código
- * suelto en pantalla no le dice nada a nadie.
+/*
+ * `traducirError` vive ahora en `lib/conexion.js`: es una tabla de datos, no
+ * logica de pantalla, y asi puede tener pruebas. Antes vivia aqui y ninguna
+ * suite la alcanzaba, porque ninguna importa `app.js`.
  */
-function traducirError(codigo) {
-  const texto = String(codigo ?? '');
-  // Error de despliegue, no del usuario: PostgREST responde en inglés cuando
-  // la función todavía no está publicada en el proyecto. Un televisor no
-  // debe mostrar «Could not find the function…», pero tampoco se puede
-  // fingir que la sala no existe: se dice lo que pasa y se deja de intentar.
-  if (/Could not find the function/i.test(texto)) {
-    return 'El servidor todavía no tiene esta función. Avisa a quien organiza el concurso.';
-  }
-
-  const frases = {
-    clave_incorrecta: 'La clave no es correcta.',
-    clave_bloqueada: 'Demasiados intentos. Espera 10 minutos.',
-    clave_no_configurada: 'Todavía no hay clave maestra configurada.',
-    clave_muy_corta: 'La clave nueva debe tener al menos 4 caracteres.',
-    clave_muy_larga: 'La clave nueva es demasiado larga (máximo 64).',
-    tema_requerido: 'Elige un tema antes de crear la sala.',
-    tema_inexistente: 'Ese tema ya no existe.',
-    tema_ocupado: 'Ya hay un tema con ese nombre.',
-    tema_sin_preguntas: 'Ese tema no tiene preguntas todavía.',
-    nombre_vacio: 'Escribe un nombre para el tema.',
-    nombre_muy_largo: 'El nombre del tema es demasiado largo (máximo 60).',
-    partida_en_curso: 'No se puede borrar mientras hay una partida en curso.',
-    pregunta_inexistente: 'Esa pregunta ya no existe.',
-    enunciado_vacio: 'Escribe el enunciado de la pregunta.',
-    enunciado_muy_largo: 'El enunciado es demasiado largo (máximo 1000).',
-    se_requieren_4_opciones: 'Se necesitan exactamente 4 respuestas.',
-    opcion_vacia: 'Todas las respuestas deben tener texto.',
-    opcion_muy_larga: 'Una respuesta es demasiado larga (máximo 300).',
-    opciones_repetidas: 'Hay dos respuestas iguales.',
-    respuesta_correcta_invalida: 'Marca cuál respuesta es la correcta.',
-    opciones_invalidas: 'Las respuestas no tienen el formato esperado.',
-    nombre_ocupado: 'Ese nombre ya está tomado.',
-    ya_respondio: 'Ya respondiste esta pregunta.',
-    en_pausa: 'El juego está en pausa.',
-    tiempo_agotado: 'Se acabó el tiempo.',
-    ronda_cerrada: 'La ronda ya está cerrada.',
-    ronda_sin_revelar: 'Revela la respuesta anterior antes de avanzar.',
-    cuenta_no_iniciada: 'El presentador todavía no inició la cuenta.',
-    banco_agotado: 'No quedan preguntas en este tema.',
-    nada_que_revelar: 'No hay nada que revelar.',
-    nada_que_iniciar: 'No hay ninguna pregunta preparada.',
-    partida_terminada: 'La partida ya terminó.',
-    sala_cerrada: 'El presentador cerró la sala. Vuelve a entrar cuando abra otra.',
-    // Entrar a una partida que ya arrancó no se permite: el que llega tarde
-    // quedaría mirando una pantalla que no puede jugar.
-    partida_ya_iniciada: 'La partida ya comenzó. Espera a que abran otra sala.',
-    ronda_abierta: 'Ya hay una pregunta abierta.',
-    expulsado: 'No formas parte de esta partida.',
-    en_espera: 'Estás en la sala de espera.',
-    no_autorizado: 'Tu sesión ya no es válida. Vuelve a entrar.',
-    sala_inexistente: 'Esa sala no existe.'
-  };
-  return frases[codigo] ?? String(codigo ?? 'Algo salió mal.');
-}
 
 /* ------------------------------------------------------------------ */
 /* VISTA: menú                                                         */
