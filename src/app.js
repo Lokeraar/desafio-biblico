@@ -717,6 +717,22 @@ const JUEGOS = [
     desc: 'El presentador lee y cada quien escribe.', listo: false }
 ];
 
+/** Select para cambiar de juego desde el panel del presentador, sin volver al menú. *
+ * Primera fila: la etiqueta «Nombre del juego». Segunda fila: el nombre del
+ * juego elegido, como <select> funcional. Al cambiar, se actualiza el juego
+ * y se redibuja el panel. */
+function selectorJuegoHostHTML() {
+  const opciones = JUEGOS
+    .filter(j => j.listo)
+    .map(j => `<option value="${j.slug}"${j.slug === app.juegoElegido ? ' selected' : ''}>${esc(j.nombre)}</option>`)
+    .join('');
+  return `
+    <div class="select-juego-host">
+      <span class="rotulo">Nombre del juego</span>
+      <select class="juego-host-select" data-accion="cambiar-juego-host">${opciones}</select>
+    </div>`;
+}
+
 /* El nombre visible del juego elegido. Si el slug guardado ya no existe (una
    partida vieja, un juego retirado), devuelve null y la cabecera no dibuja el
    bloque: mejor sin dato que con uno inventado. */
@@ -804,14 +820,12 @@ function vistaMenu() {
             configuraciones. Pedir una clave que no existe no tendria salida.
           Si el primer caso y el tercero dibujaran el mismo boton, ademas,
           habria dos botones llevando al mismo sitio en el primer arranque. */''}
-        ${puedeIrA('host') ? `<button class="boton-grande boton-oro" data-ir="host">
-          🎤 Soy presentador
-        </button>` : !hayNube ? '' : app.claveConfigurada === false
+        ${!hayNube ? '' : app.claveConfigurada === false
           ? `<button class="boton-grande boton-oro" data-ir="config">
           🔑 Crear la clave de acceso
         </button>`
-          : `<button class="boton-grande boton-oro" data-accion="pedir-acceso">
-          🔑 Entrar como presentador
+          : `<button class="boton-grande boton-oro" data-ir="host">
+          🎤 Soy presentador
         </button>`}
         <button class="boton-grande boton-contorno" data-ir="join">
           🙋 Jugar como participante
@@ -832,7 +846,7 @@ function vistaMenu() {
         ${hayNube && hayRed ? `<button class="boton-grande boton-contorno" data-ir="tv">
           📺 Pantalla para el televisor
         </button>` : ''}
-        ${hayNube && app.claveConfigurada !== false && puedeIrA('config') ? `<button class="boton-grande boton-contorno" data-ir="config">
+        ${hayNube && app.claveConfigurada !== false ? `<button class="boton-grande boton-contorno" data-ir="config">
           ⚙️ Configuraciones
         </button>` : ''}
       </div>
@@ -925,7 +939,7 @@ function panelVersiculo(estado) {
       <span class="fila chico">
         <span class="punto-vivo"></span> En línea
       </span>
-      ${rotuloJuego()}
+      ${selectorJuegoHostHTML()}
     </div>`;
 
   const entorno = `
@@ -1182,7 +1196,7 @@ function vistaHost() {
       <span class="fila chico">
         <span class="punto-vivo"></span> En línea
       </span>
-      ${rotuloJuego()}
+      ${selectorJuegoHostHTML()}
     </div>
 
     <main class="crecer columna" style="gap:1rem; margin-top:1rem">
@@ -2354,18 +2368,6 @@ async function cargarTemas() {
  * Delega en `acceso.js` para que la regla viva en un solo sitio y se pueda
  * probar sin levantar la app.
  */
-function puedeIrA(vista) {
-  /* SIN NUBE NO HAY PUERTA, y no puede haberla: la clave maestra vive en el
-     servidor y sin servidor no hay nada que comprobar. Si aqui se cerrara el
-     paso, el modo local se quedaria sin panel del presentador para siempre:
-     pediria una clave que nadie puede validar. En local manda el modo local,
-     que ya tiene su propia regla -un solo host vivo-. */
-  if (!hayNube) return true;
-  return puedeEntrar(vista, app.adminClave, {
-    hayClaveConfigurada: app.claveConfigurada !== false
-  });
-}
-
 /** Pide la clave maestra si todavía no se verificó en esta sesión. */
 function pedirClave(siguiente) {
   if (app.adminClave) { siguiente(); return; }
@@ -3006,25 +3008,6 @@ document.addEventListener('click', async ev => {
       break;
     }
 
-    /* --- menú / navegación --- */
-    /* La única puerta que se ve sin tener la clave. No navega: pide la clave
-       y, al acertar, lleva al panel. Si no existiera esta acción no habría
-       forma de autenticarse, porque todo lo demás está oculto hasta entonces. */
-    case 'pedir-acceso': {
-      /* SIN CLAVE CONFIGURADA NO SE PIDE CLAVE, se va derecho a crearla.
-
-         Pedirla seria pedirle a la persona una llave que todavia no existe:
-         no habria forma de acertar y la app quedaria sin salida en su primer
-         arranque. La base ya lo resuelve igual: `admin_change_key` no pide la
-         anterior cuando no hay ninguna. */
-      if (app.claveConfigurada === false) { ir('config'); break; }
-      app.vistaPendiente = 'host';
-      app.modal = { tipo: 'clave', para: 'acceso' };
-      app.adminError = null;
-      render();
-      break;
-    }
-
     case 'crear-sala': {
       /* La decision vive en `lib/crear-sala.js`, con sus pruebas: el orden
          —tema, despues clave, despues crear— es lo que se olvida. */
@@ -3242,6 +3225,19 @@ document.addEventListener('click', async ev => {
       // Cada juego tiene sus propios temas, aunque se llamen igual: el de
       // «2 Corintios» de selección simple no sirve para completar el
       // versículo. Al cambiar de juego se limpia lo cargado.
+      app.temaElegido = null;
+      app.temas = [];
+      app.temasCargados = false;
+      render();
+      break;
+    }
+
+    /* --- cambiar de juego desde el panel del presentador ----------------- */
+    case 'cambiar-juego-host': {
+      const juego = el.value;
+      if (juego === app.juegoElegido) break;
+      app.juegoElegido = juego;
+      guardarJuego(juego);
       app.temaElegido = null;
       app.temas = [];
       app.temasCargados = false;

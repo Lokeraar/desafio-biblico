@@ -3177,6 +3177,42 @@ body.tv .opciones { grid-template-columns: 1fr; }
   white-space: nowrap;
 }
 
+/* SELECT DE JUEGO EN EL PANEL DEL PRESENTADOR.
+   Primera fila: «Nombre del juego». Segunda fila: el <select> con el nombre
+   del juego elegido. Cambiar de juego aqui no obliga a volver al menu. */
+.select-juego-host {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: .1em;
+  min-width: 0;
+  margin-left: auto;
+  text-align: right;
+}
+.select-juego-host .rotulo {
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--tinta-suave);
+  line-height: 1.1;
+  text-transform: none;
+}
+.select-juego-host .juego-host-select {
+  font-size: var(--t-sm);
+  font-weight: 800;
+  color: var(--tinta);
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  padding: .2rem .4rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.select-juego-host .juego-host-select:focus {
+  outline: 2px solid var(--tu-300);
+  outline-offset: 2px;
+}
+
 /* TRES PIEZAS NO CABEN EN UN TELEFONO DE PIE.
    Medido en 390x844 a 16 pt: «← Menú» 134 px + «En línea» 106 px + dos `gap`
    de 1rem 32 px dejan 86 px para el rotulo, y el nombre pide 244. Faltan

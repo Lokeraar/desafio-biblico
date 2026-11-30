@@ -107,9 +107,8 @@ t(/import\s*\{[^}]*puedeEntrar[^}]*\}\s*from\s*['"]\.\/lib\/acceso\.js['"]/.test
 /* El limite de caracteres no puede ser apretado: un comentario nuevo dentro
    de la funcion lo desborda y la prueba falla por SU forma, no porque la
    llamada se haya ido. Se corta en la llave que CIERRA la funcion. */
-t(/function\s+puedeIrA\s*\(\s*vista\s*\)\s*\{[\s\S]*?\n\}/.test(codigo)
-  && /function\s+puedeIrA\s*\(\s*vista\s*\)\s*\{[\s\S]*?puedeEntrar\s*\([^)]*\)\s*;?\s*\n\}/.test(codigo),
-  'puedeIrA() delega en puedeEntrar() en vez de repetir la regla');
+t(!/function\s+puedeIrA\s*\(/.test(codigo),
+  'ya no existe puedeIrA: el boton del presentador se dibuja sin puerta');
 
 // 3. El guardia esta en render(), que es por donde pasan TODAS las vistas,
 //    incluidas las que llegan por URL escrita a mano.
@@ -131,16 +130,19 @@ t(/if\s*\(\s*para\s*===\s*'acceso'\s*\)/.test(codigo),
 t(/if\s*\(\s*para\s*===\s*'acceso'\s*\)[\s\S]{0,300}?ir\s*\(\s*destino\s*\)/.test(codigo),
   'al acertar la clave se entra a la vista pendiente');
 
-// 6. Sin clave, lo del presentador NO se dibuja. Se comprueba que el boton
-//    del panel este CONDICIONADO, no suelto.
-t(/\$\{\s*puedeIrA\(\s*'host'\s*\)\s*\?\s*`<button[^`]*data-ir="host"/.test(codigo),
-  'el boton «Soy presentador» solo se dibuja si puedeIrA(host)');
-t(/\$\{\s*hayNube\s*&&[^}]*puedeIrA\(\s*'config'\s*\)\s*\?\s*`<button[^`]*data-ir="config"/.test(codigo),
-  'el boton «Configuraciones» solo se dibuja si hay nube y puedeIrA(config)');
+// 6. El boton «Soy presentador» se dibuja siempre que haya clave configurada.
+//    No lleva puerta: entra directo al panel. La clave se pide solo al crear
+//    sala, no al entrar al apartado de presentador.
+t(/data-ir="host"/.test(codigo),
+  'el boton «Soy presentador» se dibuja en el menu');
+t(/\$\{\s*hayNube\s*&&\s*app\.claveConfigurada\s*!==\s*false\s*\?\s*`<button[^`]*data-ir="config"/.test(codigo),
+  'el boton «Configuraciones» se dibuja con nube y clave configurada');
 
-// 7. Pero queda UNA puerta visible, o nadie podria autenticarse nunca.
-t(/data-accion="pedir-acceso"/.test(codigo),
-  'hay una puerta visible sin clave (data-accion="pedir-acceso")');
+// 7. NO queda una puerta visible sin clave en el menu. Quitar el desbloqueo
+//    de «entrar como presentador» del menu y llevarlo a crear sala es el
+//    pedido: la clave solo se pide al crear sala.
+t(!/data-accion="pedir-acceso"/.test(codigo),
+  'no hay puerta pedir-acceso en el menu: la clave se pide al crear sala');
 
 /* 7 bis. Y hay un tercer estado: SIN ninguna clave configurada no se pide
    clave, se va a crearla. Si el menu dibujara «Entrar como presentador»
@@ -150,17 +152,20 @@ t(/data-accion="pedir-acceso"/.test(codigo),
    `20261118000001_clave_inicial.sql`. */
 t(/app\.claveConfigurada\s*===\s*false/.test(codigo),
   'el menu distingue «sin clave configurada» de «sin verificar»');
-t(/if\s*\(\s*app\.claveConfigurada\s*===\s*false\s*\)\s*\{\s*ir\(\s*'config'\s*\)/.test(codigo),
-  'sin clave configurada la puerta lleva a configuraciones, no pide clave');
+t(/if\s*\(\s*app\.claveConfigurada\s*===\s*false\s*\)/.test(codigo),
+  'el menu distingue «sin clave configurada» de «sin verificar»');
+t(/if\s*\(\s*app\.claveConfigurada\s*===\s*false\s*\)[\s\S]{0,500}?render\(\)/.test(codigo),
+  'sin clave configurada se cierra el modal de acceso y se redibuja');
 /* Y el boton de crear la clave es la RAMA del caso «no hay clave», no un
    boton suelto. Se comprueba la forma `condicion ? boton`, que es la que
    garantiza que solo se dibuja en ese estado. */
 t(/claveConfigurada\s*===\s*false\s*\?\s*`<button[^`]*data-ir="config"[\s\S]{0,120}?Crear la clave/.test(codigo),
   'sin clave configurada el boton lleva a configuraciones y dice «Crear la clave»');
 
-// 8. Y esa accion existe de verdad en el manejador, no solo en el marcado.
-t(/case\s+'pedir-acceso'\s*:/.test(codigo),
-  'la accion pedir-acceso esta implementada, no solo dibujada');
+// 8. Y el caso cambiar-juego-host existe de verdad en el manejador,
+//    no solo en el marcado.
+t(/case\s+'cambiar-juego-host'\s*:/.test(codigo),
+  'la accion cambiar-juego-host esta implementada, no solo dibujada');
 
 // 9. Se pregunta al servidor si hay clave, una sola vez.
 t(/admin\.estadoClave\s*\(/.test(codigo),
@@ -198,8 +203,8 @@ t(/\bacceso:\s*\{/.test(ui),
     Sin Supabase no hay clave que comprobar: si la puerta se aplicara igual,
     el panel del presentador quedaria inaccesible para siempre en el modo
     local. La clave vive en el servidor; sin servidor, manda el modo local. */
-t(/function\s+puedeIrA[\s\S]{0,700}?if\s*\(\s*!\s*hayNube\s*\)\s*return\s+true/.test(codigo),
-  'sin nube la puerta no se aplica: el modo local conserva su panel');
+t(/if\s*\(\s*!\s*hayNube\s*\)\s*return;/.test(codigo),
+  'sin nube la consulta no se aplica: el modo local conserva su panel');
 
 /* 14. LAS SALAS: TRES ESTADOS, NO DOS.
     Si una consulta fallida dejara `salasAbiertas` en una lista vacia, la
