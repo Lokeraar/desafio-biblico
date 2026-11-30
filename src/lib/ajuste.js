@@ -681,6 +681,18 @@ export const ROLES = [
      Ahora el ajuste encoge el texto hasta que entra en uno. */
   { sel: '.rotulo-campo', categoria: 'contenido', renglones: 1 },
 
+  /* EL NOMBRE DEL JUGADOR EN LA SALA DE ESPERA, 2 + 1.
+   *
+   * El artboard 03-sala-espera lo dibuja a 38 px, pero el proyecto declara un
+   * techo de 24 pt y ese techo manda: se queda en 32 px y lo que se ajusta es
+   * la ALTURA.
+   *
+   * Antes llevaba el tamano en un estilo en linea, sin clase, y por eso el
+   * ajuste no lo podia tocar: con un nombre largo ocupaba 3 renglones y la
+   * pagina hacia scroll. Medido con «Maria de los Angeles Fernandez de la
+   * Vega», que el formulario permite (maxlength 40). */
+  { sel: '.nombre-espera', categoria: 'contenido', renglones: 2 },
+
   /* EL RÓTULO DEL JUEGO, 1 RENGLÓN.
      DECISION SOBRE LA SALA DE ESPERA: text-fitting, que quepa en 1 sola fila.
      Esta decisión SUPERA la anterior del mismo día, que pedía 2 + 1

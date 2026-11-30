@@ -3077,6 +3077,55 @@ body.tv .opciones { grid-template-columns: 1fr; }
   text-transform: none;
 }
 
+/* EL NOMBRE DEL JUGADOR EN LA SALA DE ESPERA.
+   *
+   * Antes llevaba el tamano en un estilo en linea, sin clase: no habia forma
+   * de ajustarlo, porque el ajuste elige por clase. Con un nombre largo
+   * («Maria de los Angeles Fernandez de la Vega», que el formulario permite
+   * hasta 40 caracteres) ocupaba 3 renglones y la pagina hacia scroll.
+   *
+   * El artboard 03-sala-espera lo pide a 38 px, que es mas que el techo de
+   * 24 pt del proyecto. Se queda en el techo (`--t-2xl`, 32 px) y lo que se
+   * ajusta es la ALTURA: 2 renglones + 1 de gracia, declarado en `ROLES`.
+   *
+   * `white-space: nowrap` es obligatorio: es la trampa ya pagada en este
+   * proyecto. Con la etiqueta partida en dos renglones, el ajustador mira la
+   * altura, nunca ve que sobra ancho, declara que cabe y el texto se sale de
+   * su caja. */
+.nombre-espera {
+  font-size: var(--t-2xl);
+  font-weight: 800;
+  margin: 0;
+  color: var(--tinta);
+  text-align: center;
+  white-space: nowrap;
+  line-height: 1.2;
+
+  /* `max-width` LIMITADO A LA PANTALLA, y no el ancho del texto.
+   *
+   * Sin esto el `<p>` es un bloque: se ensancha hasta lo que Occupa el texto, y
+   * con `nowrap` el texto no parte. El ajuste mide `anchoTexto(el) >
+   * anchoUtil(el)`, pero `clientWidth` habia crecido con el texto, asi que
+   * nunca habia desborde que medir y la letra NO se encogia: medido, el
+   * nombre se salia de su caja y llegaba al borde de la pantalla (402 px en
+   * una pantalla de 390).
+   *
+   * Con un tope de 30ch, el `clientWidth` deja de seguir al texto y el ajuste
+   * mide de verdad: encoge la letra hasta que entra. */
+  /* El tope va en PORCENTAJE, no en `ch`.
+   *
+   * `30ch` se mide con la letra de este elemento: a 32 px, 30 ch son 556 px,
+   * mas que la pantalla entera (390). La caja crecia hasta ahi, el texto se
+   * salia y el ajuste, al ver que cabia, no encogia nada. Medido: 402 px de
+   * texto en una pantalla de 390.
+   *
+   * En porcentaje, el tope es el de la pantalla y el ajuste mide de verdad.
+   * Con eso baja a 16 pt y, si el nombre es de 40 caracteres, lo parte en dos
+   * renglones en vez de recortarlo. */
+  max-width: 92%;
+  margin-inline: auto;
+}
+
 .rotulo-juego .nombre-juego {
   font-size: var(--t-sm);
   font-weight: 800;

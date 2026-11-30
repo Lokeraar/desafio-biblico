@@ -134,11 +134,24 @@ const esDelMenu = (sel) => /menu|juego-tarjeta/.test(sel);
    porque son cuatro sitios que muestran lo mismo: el versículo en juego
    (participante y televisor), el enunciado de una pregunta, la vista previa
    del editor y el texto con huecos de la lista de un tema. */
+/* El nombre del jugador en la sala de espera declara 2 + 1, pero NO es texto
+   de versiculo: se excluye del grupo y se comprueba aparte, o la regla de los
+   versiculos dejaria de significar lo que dice. */
+const esDeEspera = (sel) => /^\.nombre-espera$/.test(sel);
 const pregunta = conCapacidadPropia.filter(r =>
-  !esDelMenu(r.sel) && !/rotulo-juego/.test(r.sel) && r.renglones === 2);
+  !esDelMenu(r.sel) && !/rotulo-juego/.test(r.sel) && !esDeEspera(r.sel) && r.renglones === 2);
 t(pregunta.length === 5, 'todo texto de versiculo declara 2 renglones (+1 de gracia)');
 t(pregunta.every(r => /versiculo|enunciado|fila-entre/.test(r.sel)),
   'y todos son texto de un versiculo, su enunciado o su referencia');
+
+/* El nombre en la sala de espera: el artboard 03 lo pide a 38 px, pero el
+   proyecto declara un techo de 24 pt y ese techo manda. Lo que se ajusta es la
+   ALTURA: 2 renglones + 1, para que un nombre de 40 caracteres no haga scroll
+   en la pantalla. */
+const nombreEspera = conCapacidadPropia.find(r => esDeEspera(r.sel));
+t(!!nombreEspera, 'el nombre del jugador en la sala de espera declara capacidad');
+t(nombreEspera && nombreEspera.renglones === 2,
+  'y es 2 + 1: con 1 + 1 ocupaba tres renglones y hacia scroll');
 /* EXCEPCION DEL 21/11/2026, declarada por el usuario: el ROTULO DEL JUEGO
    declara capacidad propia.
    NO es texto de versiculo, asi que no entra en el grupo de arriba: se cuenta y

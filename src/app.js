@@ -1851,7 +1851,7 @@ function vistaJugador(vista = 'play') {
              Courier ocupa mucho mas: por eso habia que bajarle la letra.
              Se queda con la letra de la app y el tamano del artboard
              (`esp-nombre`: 800 de peso, sin monoespaciada). */''}
-        <p style="font-size:var(--t-2xl);font-weight:800;margin:0;color:var(--tinta)">${esc(yo.name)}</p>
+        <p class="nombre-espera">${esc(yo.name)}</p>
         ${/* Dice DONDE aparece el nombre, que es el dato que le falta a quien
              acaba de escribirlo y no sabe como se vera en la tabla. */''}
         <p class="chico tenue centro" style="text-align:center; max-width:30ch">
