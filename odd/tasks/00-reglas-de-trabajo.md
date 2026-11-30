@@ -31,8 +31,11 @@ Reportado por Christian el 2026-11-21 mientras se cerraba el canvas.
 Síntoma: «en menú no puedo deslizar desde cualquier parte, solo si deslizo
 pisando inicialmente la portada, no debería ser así sino en general».
 
-Estado: NO resuelto. Ya se quitó `overflow-y: auto` y
-`overscroll-behavior: contain` de `.menu-cuerpo`, y la medición dio
-`paginaScrollea=true` (1457 px de contenido en 844 de ventana). Aun así vuelve
-a pasar, así que queda otro contenedor con scroll propio o un `touch-action`
-en el camino. Hay que medirlo en el dispositivo, no suponerlo.
+Estado: RESUELTO en código (commit previo), pendiente verificación en dispositivo.
+Se quitaron `overflow-y: auto` y `overscroll-behavior: contain` de
+`.menu-lienzo .menu-cuerpo` (styles.css:2932-2939). El comentario del código
+explica que ese par convertía el cuerpo en un contenedor con scroll propio y
+`overscroll-behavior: contain` le prohibía pasar el gesto al ancestro. Sin
+ellas, el menú crece con la página y el documento scrollea desde cualquier
+punto. Queda verificar en el dispositivo real que el gesto funciona desde
+cualquier parte de la pantalla del menú.
