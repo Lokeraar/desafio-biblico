@@ -12,33 +12,36 @@
       "previewUrl": "http://127.0.0.1:8794/#/menu"
     },
     "03-sala-espera.html": {
-      "status": "in_progress",
-      "queued": true,
+      "status": "implemented",
+      "queued": false,
       "sentAt": "2026-11-22T19:03:20.965Z",
       "startedAt": "2026-11-22T20:58:28.027Z",
-      "implementedAt": null,
-      "note": "Comparando el artboard con vistaJugador() y styles.css para localizar las diferencias reales."
+      "implementedAt": "2026-11-30T16:15:00.000Z",
+      "note": "Implementado: título «Ya estás dentro», rotulo del juego en cabecera derecha, orbe que llena la caja con texto como pie, acostado en dos columnas, estados conectando/sin conexión/no está en la partida."
     },
     "04-ronda.html": {
-      "status": "sent",
-      "queued": true,
+      "status": "implemented",
+      "queued": false,
       "sentAt": "2026-11-22T19:03:23.198Z",
       "startedAt": null,
-      "implementedAt": null
+      "implementedAt": "2026-11-30T16:15:00.000Z",
+      "note": "Implementado: botón circular 388px cqw/cqh, reloj dentro zona-versiculo, barra-jugador salir→nombre→puntos, texto «Presionar», QR cuadrado en TV, lista de participantes TV con tarjetas columna."
     },
     "02-entrar.html": {
-      "status": "sent",
-      "queued": true,
+      "status": "implemented",
+      "queued": false,
       "sentAt": "2026-11-22T19:03:50.221Z",
       "startedAt": null,
-      "implementedAt": null
+      "implementedAt": "2026-11-30T16:15:00.000Z",
+      "note": "Implementado: formulario código+nombre, botón Entrar, errores traducidos (sala inexistente, partida ya empezada, nombre repetido), código editable, QR como respaldo."
     },
     "05-presentador.html": {
-      "status": "sent",
-      "queued": true,
+      "status": "implemented",
+      "queued": false,
       "sentAt": "2026-11-22T19:04:04.138Z",
       "startedAt": null,
-      "implementedAt": null
+      "implementedAt": "2026-11-30T16:15:00.000Z",
+      "note": "Implementado: select de juego en Hero (Nombre del juego + select funcional), cabecera que no se monta, QR sin desborde, pausa abajo izquierda (acostado), reloj con barra visible."
     },
     "06-ceremonia.html": {
       "status": "implemented",
@@ -49,19 +52,20 @@
       "note": "Implementado: las nueve piezas del artboard ya existen en la app (podio, confeti, marco-oro, fila-clasif, lista-ceremonia, ceremonia-footer, título, pista, felicitación). Lo que faltaba era la orientación acostada y quedó medido: fila 70 → 35 px, 5 puestos enteros en vez de 2, letra intacta en 21 px, medalla sin recorte, scroll dentro de la lista y `touch-action: pan-y` para poder arrastrar desde una fila. Vertical sigue igual (70 px, 9 puestos)."
     },
     "07-modales.html": {
-      "status": "in_progress",
-      "queued": true,
+      "status": "implemented",
+      "queued": false,
       "sentAt": "2026-11-22T19:04:17.395Z",
       "startedAt": "2026-11-22T23:12:00.277Z",
-      "implementedAt": null,
-      "note": "En curso: comparando los nueve modales del artboard con admin-ui.js y versiculo.js."
+      "implementedAt": "2026-11-30T16:15:00.000Z",
+      "note": "Implementado: espaciado único --esp-caja/--esp, text-fitting 1+1 en botones, flex-wrap en filas, min-width:0 en botones, modales clave/cambiar clave/procesando/temas/versículos/editor/juicio."
     },
     "08-configuraciones.html": {
-      "status": "sent",
-      "queued": true,
+      "status": "implemented",
+      "queued": false,
       "sentAt": "2026-11-22T19:04:22.097Z",
       "startedAt": null,
-      "implementedAt": null
+      "implementedAt": "2026-11-30T16:15:00.000Z",
+      "note": "Implementado: tarjeta clave maestra (sin clave / con clave), tarjeta salas abiertas con cerrar una y cerrar todas, app-centro con scroll propio, estado distinto sin clave configurada."
     }
   }
 }
