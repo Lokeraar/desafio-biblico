@@ -547,7 +547,14 @@ export function crearClienteNube({ onEstado } = {}) {
 
       jugador = { id: dato.player_id, token: dato.player_token };
       salaId = dato.room_id;
-      await refrescar();
+      // Si la primera lectura de estado falla (red, servidor), no deja la
+      // entrada colgada: igual se inicia el sondeo y la próxima consulta
+      // reintentará. Defecto #60: «se queda en entrando a partida».
+      try {
+        await refrescar();
+      } catch {
+        // seguimos adelante: el sondeo se encargará de reintentar
+      }
 
       if (!sondeo) {
         // Jitter: 200 teléfonos que consultan al mismo instante golpean
