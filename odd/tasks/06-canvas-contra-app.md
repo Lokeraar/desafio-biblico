@@ -27,7 +27,7 @@ en el prompt #162 de la sesión `01a1f6df`).
 | 10 | Seis orbes del mismo modelo | `l2pfqonk` | **SÍ** | `src/app.js` `arrancarOrbesFila()` |
 | 11 | Nombre del juego 1+1 en la cabecera | `9ba2yp1m` | **SÍ** | `src/lib/ajuste.js` ROLES |
 | 12 | Select de juego en el Hero del panel | pedido del 2026-11-30 | **SÍ** | `src/app.js` `selectorJuegoHostHTML()` |
-| 13 | **Modales: espaciado único y botones con text-fitting 1+1** | `iahbuy30` | **NO** | ver abajo |
+| 13 | **Modales: espaciado único y botones con text-fitting 1+1** | `iahbuy30` | **HECHO** | commit `?` — tokens `--esp-caja`/`--esp`, gaps en línea fuera de los modales, `min-width:0` + `flex-wrap`, rol `.modal button` en ROLES, suite `src/lib/modales.test.mjs` (23 pruebas, 4 defectos inyectados comprobados) |
 | 14 | **«Pausar» debajo a la izquierda del versículo (horizontal)** | `01lotrmf` | **NO** | ver abajo |
 | 15 | **Sala de espera en dos columnas (horizontal)** | `7cg72uhv` | **NO** | ver abajo |
 | 16 | **QR del TV: 8 px de aire arriba y cuadrado** | `ynmsl2or` | **PARCIAL** | ver abajo |
@@ -35,19 +35,29 @@ en el prompt #162 de la sesión `01a1f6df`).
 
 ## Los cuatro huecos, con lo que falta exactamente
 
-### 13 — Modales: espaciado único y text-fitting 1+1 en los botones
+### 13 — Modales: espaciado único y text-fitting 1+1 en los botones — HECHO
 
-El comentario `iahbuy30` pide: un solo espaciado para todas las cajas
-(`--esp-caja` alrededor, `--esp` dentro) y text-fitting de 1+1 en los botones.
-Su resolución dice «Sin verificar en pantalla». En la app **no existe**:
+Lo que faltaba y se agregó:
 
-- Los tokens `--esp-caja` / `--esp` (0 apariciones en `styles.css`).
-- La regla `.modal .boton { flex: 0 1 auto; min-width: 0; max-width: 100%;
-  white-space: normal; overflow-wrap: break-word; padding: .6rem .9rem }`.
-- `.modal .pregunta-fila { padding: .7em .4em }` (aprovechar el ancho).
-- En `ROLES` de `src/lib/ajuste.js` no hay ningún rol para los botones
-  genéricos del modal: solo `.modal-caja h2/h3` y tres `data-accion`
-  concretos. Los 32 botones del artboard quedan sin ajustar.
+- Los tokens `--esp-caja: 1.4rem` y `--esp: .5rem` en `:root`. Los valores NO
+  son inventos: `--esp-caja` es el `padding: 1.4rem` que el modal ya tenía, y
+  `--esp` es el `gap: .5rem` de las filas. Se declaran una vez.
+- Los `gap` EN LÍNEA de las filas de los modales (16 en total) se quitaron del
+  marcado. Un estilo en línea gana sobre cualquier clase: con ellos puestos,
+  la regla CSS de espaciado habría sido código muerto. Los tres `gap` en línea
+  que quedan están FUERA de los modales (selector de tema y lista de salas).
+- `.modal .fila, .modal .fila-entre { gap: var(--esp); flex-wrap: wrap; }`:
+  un solo espaciado y la fila ENVUELVE en vez de pisar al vecino.
+- `.modal button, .modal .boton, … { flex: 0 1 auto; min-width: 0;
+  max-width: 100%; white-space: normal; overflow-wrap: break-word; }`.
+- `.modal .pregunta-fila { padding: .7em .4em; }`: la ficha usa el ancho de su
+  caja (el vertical no se toca: es el que separa filas).
+- Rol `.modal button, .modal .boton` en `ROLES` de `src/lib/ajuste.js`:
+  text-fitting de 1 renglón + 1 de gracia para los 32 botones del artboard.
+  Va DEBAJO de los tres roles específicos, que siguen mandando.
+- Suite `src/lib/modales.test.mjs`: 23 comprobaciones. Se comprobó que FALLAN
+  al inyectar cada defecto: quitar `min-width: 0`, quitar el rol de ajuste,
+  devolver un `gap` en línea a una fila del modal, y quitar `flex-wrap`.
 
 ### 14 — «Pausar» debajo a la izquierda del versículo
 

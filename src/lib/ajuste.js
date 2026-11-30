@@ -712,6 +712,23 @@ export const ROLES = [
     categoria: 'contenido', renglones: 1 },
   { sel: '.modal [data-accion="deshacer-hueco"]',
     categoria: 'contenido', renglones: 1 },
+  /* TODOS los botones de los modales, a 1 + 1.
+     Artboard `design/completo/07-modales.html`, comentario `bgifvj37`: «A
+     todos los que son botones, aplícale text-fitting de 1+1».
+
+     Antes solo había tres botones con rol (los de ocultar palabra y el de
+     deshacer). Los otros 29 del artboard NO se ajustaban: su texto se salia
+     de la caja cuando la fila iba apretada.
+
+     1 + 1 quiere decir: cabe en UN renglon, con un renglon de gracia. Si no
+     cabe, se encoge la letra hasta que quepa; si ni asi cabe, se permite el
+     segundo renglon antes que bajar del suelo de 8 pt.
+
+     Este rol va DEBAJO de los tres especificos de arriba, y no al reves: en
+     `ajustarTextos` gana el selector mas especifico, asi que el boton de
+     «Ocultar palabra» conserva su regla propia y el resto cae en este. */
+  { sel: '.modal button, .modal .boton',
+    categoria: 'contenido', renglones: 1 },
   /* El pie del editor: «← Menú», «Cancelar» y «Guardar». Comparten fila y
      tienen que verse del mismo tamaño. */
   { sel: '[data-form="versiculo"] > .fila > .boton',

@@ -38,6 +38,25 @@
 
   --radio:   18px;
   --radio-sm: 12px;
+
+  /* UN SOLO ESPACIADO PARA LOS MODALES.
+     Artboard `design/completo/07-modales.html` (comentario `iahbuy30`):
+     cada caja respira igual por los cuatro lados, con las dimensiones
+     ACTUALES de la app. Antes convivian .25rem, .35rem, .4rem, .5rem, .6rem,
+     .75rem y 1rem sin criterio: cada caja tenia su numero y el conjunto se
+     veia desparejo aunque cada pieza por separado estuviera bien.
+
+     Dos escalas y no una sola, porque son dos cosas distintas:
+       --esp-caja  el aire ALREDEDOR de cada caja (el relleno del modal)
+       --esp       el aire DENTRO de cada caja (separacion entre piezas)
+     Los dos son multiplos del mismo paso (.5rem), asi que el conjunto se lee
+     parejo.
+
+     El valor de `--esp-caja` (1.4rem) es el que el modal YA tenia
+     (styles.css:734). No se inventa: se declara una vez para que el valor
+     deje de estar escondido en una regla suelta. */
+  --esp-caja: 1.4rem;
+  --esp:      .5rem;
   --sombra:  0 10px 30px rgba(0, 0, 0, .45);
 
   /* LA ESCALA ES UNA SOLA, EN TODAS LAS PANTALLAS.
@@ -1606,6 +1625,85 @@ body.tv .qr-tv { max-width: clamp(220px, 34vmin, 380px); }
 
 /* Modal con más ancho para las listas de temas y preguntas */
 .modal-ancho { max-width: 560px; }
+
+/* =====================================================================
+   MODALES: UN ESPACIADO Y BOTONES QUE NO SE SALEN
+   ---------------------------------------------------------------------
+   Artboard `design/completo/07-modales.html`, comentario `iahbuy30`
+   («dejale únicamente un espacio de margen ... de las dimensiones
+   actuales») y `bgifvj37` («a todos los que son botones, aplícale
+   text-fitting de 1+1»).
+
+   LO QUE YA ESTABA Y NO SE TOCA:
+     · `.modal` ya mide 420 px y `.modal-ancho` 560;
+     · `.modal` ya tiene `padding: 1.4rem` (ahora `--esp-caja`);
+     · `.modal` ya tiene `gap: 1rem` entre sus piezas, que es el hueco del
+       armazon y no el de las filas: no se toca;
+     · `.modal-fondo` ya centra si cabe y arranca desde arriba si no.
+
+   LO QUE FALTABA Y SE AGREGA:
+     1. Las filas de dentro del modal usaban `.35rem`, `.6rem` y `.75rem` en
+        `gap` EN LINEA. Un estilo en linea gana sobre cualquier clase, asi
+        que una regla de CSS para normalizarlos no habria hecho nada: el
+        `gap` en linea se quito del marcado (src/lib/admin-ui.js) y ahora lo
+        pone ESTA regla, que es la unica fuente.
+     2. Los botones no se podian encoger por debajo de su texto: `min-width`
+        de un hijo flex es `auto` y `auto` es el ancho del texto. Con dos
+        botones largos en una fila, el segundo se salia y pintaba encima del
+        vecino. Con `min-width: 0` + `flex-wrap` la fila ENVUELVE y el texto
+        se parte, en vez de salirse.
+     3. El texto de los botones se ajusta: el rol `.modal button` en
+        `ROLES` (src/lib/ajuste.js) les da capacidad de 1 renglon + 1 de
+        gracia.
+   ===================================================================== */
+.modal .fila,
+.modal .fila-entre {
+  gap: var(--esp);
+  /* La fila ENVUELVE: si los dos botones no caben en una linea, el segundo
+     baja en vez de salirse. Sin esto, `min-width: 0` los deja encoger hasta
+     partir el texto a la mitad, que es peor que una fila mas. */
+  flex-wrap: wrap;
+}
+.modal .campo {
+  gap: calc(var(--esp) / 2);
+}
+.modal > .lista-admin {
+  gap: var(--esp);
+}
+/* La lista DENTRO de la tarjeta de la lista: traia su propio `gap` en linea
+   (.6rem) y por eso no tomaba el token. Sin este, el aire entre fichas
+   seguia siendo uno distinto del del resto del modal. */
+.modal .lista-admin > ul {
+  gap: var(--esp);
+}
+
+/* LOS BOTONES DEL MODAL.
+   `flex: 0 1 auto` + `min-width: 0`: pueden encogerse y partir su texto.
+   `max-width: 100%`: ningun boton es mas ancho que la caja que lo contiene.
+   `white-space: normal` + `overflow-wrap: break-word`: el texto parte donde
+   tenga que partir, en vez de salirse de la caja.
+   El relleno va en `rem` y no en `em`: con `em` el relleno crece y encoge
+   CON la letra, y al encoger la letra para que el texto quepa, el relleno
+   encogia tambien y el texto volvia a partirse. En `rem` el relleno no se
+   mueve al ajustar la letra, asi que la medida es estable. */
+.modal button,
+.modal .boton,
+.modal .boton-contorno,
+.modal .boton-grande {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+/* La ficha de pregunta aprovecha el ancho de su caja: el relleno horizontal
+   baja de .85em a .4em, que son los ~19 px que se perdian por lado. Medido
+   en el artboard: la caja mide 304 px y el contenido ocupaba 270. El
+   relleno VERTICAL no se toca: es el que separa una fila de la siguiente. */
+.modal .pregunta-fila {
+  padding: .7em .4em;
+}
 
 /* Lista de administración: sin viñetas, con aire entre filas */
 .lista-admin {

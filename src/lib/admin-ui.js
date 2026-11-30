@@ -174,7 +174,7 @@ export function modalClave({ para = 'entrar', error = null, pista = null, muestr
                  style="font-size:var(--t-lg); letter-spacing:.3em; text-align:center">
           ${error ? `<p class="chico" style="color:var(--peligro); margin:.3rem 0 0">${esc(error)}</p>` : ''}
           ${avisoBloqueo}
-          <div class="fila" style="gap:.6rem; margin-top:.8rem">
+          <div class="fila" style="margin-top:.8rem">
             <button type="button" class="boton boton-secundario" data-accion="cerrar-admin" style="flex:1">
               Cancelar
             </button>
@@ -234,7 +234,7 @@ export function modalCambiarClave({ error = null } = {}) {
                  autocomplete="off" minlength="4" required>
 
           ${error ? `<p class="chico" style="color:var(--peligro); margin:.3rem 0 0">${esc(error)}</p>` : ''}
-          <div class="fila" style="gap:.6rem; margin-top:.8rem">
+          <div class="fila" style="margin-top:.8rem">
             <button type="button" class="boton boton-secundario" data-accion="cerrar-admin" style="flex:1">
               Cancelar
             </button>
@@ -260,7 +260,7 @@ export function modalTemas(temas, { error = null, ocupado = false } = {}) {
             <strong>${esc(t.name)}</strong>
             <span class="chico tenue"> · ${t.questions ?? 0} pregunta${(t.questions ?? 0) === 1 ? '' : 's'}</span>
           </span>
-          <span class="fila" style="gap:.35rem">
+          <span class="fila">
             <button class="boton boton-contorno boton-mini" data-accion="ver-preguntas"
                     data-tema="${esc(t.id)}">Preguntas</button>
             <button class="boton boton-contorno boton-mini" data-accion="renombrar-tema"
@@ -277,7 +277,7 @@ export function modalTemas(temas, { error = null, ocupado = false } = {}) {
         ${error ? `<p class="chico" style="color:var(--peligro); margin:0">${esc(error)}</p>` : ''}
         <ul class="lista-admin">${filas}</ul>
 
-        <form class="fila" data-form="crear-tema" style="gap:.5rem; align-items:flex-end">
+        <form class="fila" data-form="crear-tema" style="align-items:flex-end">
           <div class="campo" style="flex:1">
             <label for="nuevo-tema">Tema nuevo</label>
             <input id="nuevo-tema" name="nombre" type="text" maxlength="60"
@@ -306,9 +306,9 @@ export function modalPreguntas(tema, preguntas, { error = null } = {}) {
         const correcta = opciones.find(o => o.k === q.correct_option);
         return `
         <li class="pregunta-fila">
-          <div class="fila-entre" style="gap:.5rem">
+          <div class="fila-entre">
             <span class="chico tenue">#${i + 1}</span>
-            <span class="fila" style="gap:.35rem">
+            <span class="fila">
               <button class="boton boton-contorno boton-mini" data-accion="editar-pregunta"
                       data-pregunta="${esc(q.id)}">Editar</button>
               <button class="boton boton-peligro boton-mini" data-accion="borrar-pregunta"
@@ -332,12 +332,12 @@ export function modalPreguntas(tema, preguntas, { error = null } = {}) {
         ${error ? `<p class="chico" style="color:var(--peligro); margin:0">${esc(error)}</p>` : ''}
 
         <div class="lista-admin" style="max-height:52vh; overflow-y:auto">
-          <ul style="list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:.6rem">
+          <ul style="list-style:none; padding:0; margin:0; display:flex; flex-direction:column">
             ${filas}
           </ul>
         </div>
 
-        <div class="fila" style="gap:.6rem">
+        <div class="fila">
           <button class="boton boton-oro" data-accion="nueva-pregunta"
                   data-tema="${esc(tema?.id ?? '')}" style="flex:1">
             ➕ Nueva pregunta
@@ -384,11 +384,11 @@ export function modalVersiculos(tema, versiculos, { error = null } = {}) {
         const jugado = v.last_played_at ? 'ya se jugó' : 'todavía no se jugó';
         return `
         <li class="pregunta-fila">
-          <div class="fila-entre" style="gap:.5rem">
+          <div class="fila-entre">
             <span class="chico tenue">
               <strong style="color:var(--tu-100)">${esc(v.reference ?? `Versículo ${i + 1}`)}</strong>
             </span>
-            <span class="fila" style="gap:.35rem">
+            <span class="fila">
               <button class="boton boton-contorno boton-mini" data-accion="editar-versiculo"
                       data-versiculo="${esc(v.id)}">Editar</button>
               <button class="boton boton-peligro boton-mini" data-accion="borrar-versiculo"
@@ -413,12 +413,12 @@ export function modalVersiculos(tema, versiculos, { error = null } = {}) {
         ${error ? `<p class="chico" style="color:var(--peligro); margin:0">${esc(error)}</p>` : ''}
 
         <div class="lista-admin" style="max-height:52vh; overflow-y:auto">
-          <ul class="lista-versiculos" style="list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:.6rem">
+          <ul class="lista-versiculos" style="list-style:none; padding:0; margin:0; display:flex; flex-direction:column">
             ${filas}
           </ul>
         </div>
 
-        <div class="fila" style="gap:.6rem">
+        <div class="fila">
           <button class="boton boton-oro" data-accion="nuevo-versiculo"
                   data-tema="${esc(tema?.id ?? '')}" style="flex:1">
             ➕ Nuevo versículo
@@ -540,7 +540,7 @@ export function modalEditorVersiculo({
           </button>
         </div>
 
-        <div class="fila" style="gap:.5rem">
+        <div class="fila">
           <button class="boton boton-contorno${modoOcultar ? ' modo-ocultar-activo' : ''}"
                   data-accion="alternar-modo-ocultar" type="button"
                   aria-pressed="${modoOcultar}" style="flex:1">
@@ -558,7 +558,7 @@ export function modalEditorVersiculo({
         <form data-form="versiculo" data-tema="${esc(temaId ?? '')}"
               data-versiculo="${esc(versiculo?.id ?? '')}">
           <input type="hidden" name="marcado" value="${esc(serializarMarcado(palabras, ocultas))}">
-          <div class="fila" style="gap:.6rem">
+          <div class="fila">
             ${esNuevo ? '' : '<button class="boton boton-secundario" data-ir="menu" type="button" style="flex:0 0 auto; padding:.7em .8em">← Menú</button>'}
             <button class="boton boton-secundario" data-accion="ver-versiculos"
                     data-tema="${esc(temaId ?? '')}" type="button" style="flex:1">Cancelar</button>
@@ -632,7 +632,7 @@ export function modalFormPregunta({ temaId, pregunta = null, error = null } = {}
 
           ${error ? `<p class="chico" style="color:var(--peligro); margin:.5rem 0 0">${esc(error)}</p>` : ''}
 
-          <div class="fila" style="gap:.6rem; margin-top:1rem">
+          <div class="fila" style="margin-top:1rem">
             <button class="boton boton-secundario" data-ir="menu" type="button"
                     style="flex:0 0 auto; padding:.7em .8em">← Menú</button>
             <button type="button" class="boton boton-secundario" data-accion="ver-preguntas"
