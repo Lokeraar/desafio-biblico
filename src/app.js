@@ -172,6 +172,12 @@ if (typeof document !== 'undefined' && document.fonts) {
  */
 const reajustarTrasGirar = () => {
   reajustar();
+  /* El panel del presentador cambia de FORMA en acostado: «Pausar» baja
+     debajo del versiculo. Eso no se puede resolver con CSS, porque el boton
+     cambia de columna. Asi que al girar hay que volver a pintar.
+     `render()` no reescribe el DOM si el HTML no cambio, y en la ceremonia
+     el HTML no depende de la orientacion: el confeti no se reinicia. */
+  render();
   if (typeof setTimeout === 'function') setTimeout(reajustar, 300);
 };
 window.addEventListener('orientationchange', reajustarTrasGirar);
@@ -919,6 +925,21 @@ function felicitaPara(s, miPulso) {
 }
 
 /**
+ * ¿La ventana está en horizontal?
+ *
+ * Lo decide el ASPECTO de la ventana, no el ancho: el panel del presentador
+ * cambia de forma en acostado (844x390 es horizontal aunque sea mas ancho
+ * que alto, y 390x844 es vertical aunque sea mas estrecho). La misma
+ * pregunta que hace el CSS en su regla de acostado, para que el marcado y
+ * la hojamium digan lo mismo.
+ */
+function esHorizontal() {
+  return typeof window !== 'undefined'
+    && typeof window.matchMedia === 'function'
+    && window.matchMedia('(min-aspect-ratio: 1/1)').matches;
+}
+
+/**
  * Panel del presentador para completar el versículo.
  *
  * El presentador es el árbitro: aquí SÍ se ven las palabras ocultas. Es la
@@ -1006,6 +1027,21 @@ function panelVersiculo(estado) {
   const nHuecos = v?.huecosTotales ?? 0;
   const listos = v ? v.revelados.length : 0;
 
+  /* EN ACOSTADO, «PAUSAR» BAJO EL VERSICULO, A LA IZQUIERDA.
+     Artboard `design/completo/05-presentador.html`, comentario `01lotrmf`:
+     «reubicalo debajo a la izquierda del versiculo. Y desplaza el versiculo
+     un poco mas hacia arriba para que no se choquen sus cajas».
+
+     El boton cambia de COLUMNA, asi que esto no se puede resolver con CSS:
+     hay que moverlo en el marcado. En vertical se queda donde estaba, junto
+     a «Cerrar pulsaciones», que es como lo dibuja el artboard en vertical.
+
+     `esHorizontal()` pregunta lo mismo que la regla de acostado del CSS, para
+     que el marcado y la hoja no se contradigan. */
+  const botonPausar = `<button class="boton boton-secundario pausa-abajo"
+            data-accion="pausar">${estado.paused ? '▶ Reanudar' : '⏸ Pausar'}</button>`;
+  const pausarEnElVersiculo = r.state === 'open' && esHorizontal();
+
   let controles = '';
   if (r.state === 'prepared' || r.state === 'open') {
     controles = r.state === 'prepared'
@@ -1016,8 +1052,10 @@ function panelVersiculo(estado) {
            <button class="boton-secundario" data-accion="cambiar-pregunta">🔄 Cambiar versículo</button>
          </div>`
       : `<div class="fila-botones">
-           <button class="boton-secundario" data-accion="pausar">${estado.paused ? '▶ Reanudar' : '⏸ Pausar'}</button>
-           <button data-accion="cerrar-pulsaciones">Cerrar pulsaciones</button>
+           ${pausarEnElVersiculo
+             ? '<button data-accion="cerrar-pulsaciones">Cerrar pulsaciones</button>'
+             : `<button class="boton-secundario" data-accion="pausar">${estado.paused ? '▶ Reanudar' : '⏸ Pausar'}</button>
+                <button data-accion="cerrar-pulsaciones">Cerrar pulsaciones</button>`}
          </div>
          <div class="fila-botones">
            <button class="boton-secundario" data-accion="cambiar-pregunta">🔄 Cambiar versículo</button>
@@ -1076,6 +1114,7 @@ function panelVersiculo(estado) {
       <div class="cuerpo-host">
         <div class="zona-enunciado">
           <p class="enunciado">${versiculoHostHTML(sinReferenciaAlFinal(r.prompt, r.reference), huecos)}</p>
+          ${pausarEnElVersiculo ? botonPausar : ''}
         </div>
         <div class="zona-controles">
           ${listaTurnosHTML(v)}

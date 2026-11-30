@@ -3400,6 +3400,24 @@ body.tv .opciones { grid-template-columns: 1fr; }
   flex-direction: column;
 }
 
+/* «PAUSAR» BAJO EL VERSICULO, A LA IZQUIERDA.
+   Artboard `design/completo/05-presentador.html`, comentario `01lotrmf`.
+
+   El boton cierra la columna del versiculo: `margin-top: auto` se lleva todo
+   el aire sobrante al medio, asi que el versiculo se queda ARRIBA y el boton
+   ABAJO, sin que sus cajas se toquen. `align-self: flex-start` lo alinea a
+   la izquierda, que es donde lo pide el artboard, y `width: auto` evita que
+   se estire a todo el ancho de la columna.
+
+   Solo se pinta en ACOSTADO (lo decide `esHorizontal()` en app.js): en
+   vertical el boton se queda junto a «Cerrar pulsaciones». */
+.pausa-abajo {
+  margin-top: auto;
+  align-self: flex-start;
+  width: auto;
+  flex: 0 0 auto;
+}
+
 .panel-host .zona-controles {
   flex: 0 0 auto;
   min-height: 0;
@@ -3427,6 +3445,10 @@ body.tv .opciones { grid-template-columns: 1fr; }
   .panel-host .zona-enunciado {
     flex: 1 1 56%;
     min-width: 0;
+    /* El texto arranca ARRIBA: con «Pausar» debajo, el bloque centrado
+       empujaba el versiculo justo encima del boton y las cajas se tocaban.
+       Es el mismo criterio que ya usa el canvas (04-ronda). */
+    justify-content: flex-start;
   }
 
   .panel-host .zona-controles {
