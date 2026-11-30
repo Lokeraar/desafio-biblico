@@ -3,6 +3,25 @@
 Origen: ODD 03 — los 100 defectos de la revisión manual (2026-11-21).
 Orden de ataque: P0 primero, en orden numérico.
 
+## ADVERTENCIA (corregida el 2026-11-30)
+
+Estos P0 **no tienen descripción de Christian**: ver la advertencia de
+procedencia en `03-defectos-revision.md`. Lo que se corrigió aquí fue
+**endurecimiento defensivo** (que un error de red no deje la pantalla
+congelada), no la reproducción de un defecto confirmado.
+
+- #1 y #39: `try/catch` alrededor de `app.cliente.unirse()`. Correcto y
+  necesario en cualquier caso, pero **no verificado** contra el síntoma que
+  Christian@vio, porque nunca dio los pasos para reproducirlo.
+- #60: `try/catch` alrededor de `refrescar()` dentro de `unirse()`. Lo mismo:
+  el sondeo ahora arranca aunque la primera lectura de estado falle.
+- #13: el texto «Ups, no puedo cargar ahora» **no existe en el código**
+  (0 apariciones). Sin ese texto no hay nada que corregir aquí.
+- #18 y #23: ya estaban cubiertos por `traducirError()`.
+
+**Pendiente real:** reproducir en dispositivo. El modo local (`src/lib/local.js`)
+no pasa por la nube, así que estos caminos solo se ven con Supabase.
+
 ## Contexto verificado en código
 
 | Archivo | Qué hace | Línea |

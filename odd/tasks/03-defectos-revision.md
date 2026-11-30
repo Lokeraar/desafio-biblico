@@ -4,6 +4,33 @@ Origen: revisión manual de Christian sobre el estado publicado en `ef3d105`.
 Este archivo se perdió una vez por un fallo de `sdcardfs` (quedó a 0 bytes);
 se reconstruyó de la lista que él dio.
 
+## ADVERTENCIA DE PROCEDENCIA (corregida el 2026-11-30)
+
+Esta lista **NO tiene descripciones de Christian**. Verificado en la sesión
+`01a1f6df-27ee-728e-9851-49666c8ad745` (transcripción leída el 2026-11-30):
+
+1. En el prompt #129 Christian dijo: «...luego te digo cuáles fueron las cosas
+   que identifiqué y que hay que corregir». **Nunca las dio** en esa sesión:
+   la sesión pasó a los comentarios del Canvas.
+2. En el prompt #156 Christian **_mismo_ qualification** la lista:
+   «algunos de esos defectos y prioridades cero no existen, otros ya están
+   solucionados y otros son afirmaciones que son momentáneas en momentos
+   previos a que cargue bien la página, es decir, una especie de carga previa
+   incompleta».
+3. Para el #1 Christian preguntó en el prompt #134: «¿qué pasos debo replicar
+   para reproducir el inconveniente «entrar como participante da error»?
+   porque no lo entiendo». **Nunca dio pasos.**
+4. El texto del #13 («Ups, no puedo cargar ahora») tiene **0 apariciones** en
+   `src/`, `styles.css` e `index.html` (verificado el 2026-11-30).
+
+**Conclusión:** los títulos de esta lista los compiló el agente a partir de un
+archivo reconstruido, no Christian. Sirven como PISTAS de dónde mirar, no como
+defectos confirmados. Antes de tocar código por un número de esta lista, hay
+que reproducirlo o encontrarlo en el Canvas.
+
+El Canvas **sí** es la especificación real: los comentarios de
+`design/completo/comments.json` son peticiones de cambio verificables.
+
 ## Regla de trabajo
 
 - **P0 primero**: sin esto el juego no se puede jugar.
