@@ -704,6 +704,8 @@ export const ROLES = [
      completo. Acostado también cabe. El `nowrap` del CSS es lo que permite que
      el ajuste mida el ancho real en vez de mirar la altura. */
   { sel: '.rotulo-juego .nombre-juego', categoria: 'contenido', renglones: 1 },
+  { sel: '.select-juego-host .rotulo', categoria: 'contenido', renglones: 1 },
+  { sel: '.select-juego-host .juego-host-select', categoria: 'contenido', renglones: 1 },
 
   { sel: '.modal [data-accion="alternar-modo-ocultar"], ' +
          '.modal [data-accion="ayuda-ocultar"]',

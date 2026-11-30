@@ -717,10 +717,18 @@ const JUEGOS = [
     desc: 'El presentador lee y cada quien escribe.', listo: false }
 ];
 
-/** Select para cambiar de juego desde el panel del presentador, sin volver al menú. *
- * Primera fila: la etiqueta «Nombre del juego». Segunda fila: el nombre del
- * juego elegido, como <select> funcional. Al cambiar, se actualiza el juego
- * y se redibuja el panel. */
+/* El nombre visible del juego elegido. Si el slug guardado ya no existe (una
+   partida vieja, un juego retirado), devuelve null y la cabecera no dibuja el
+   bloque: mejor sin dato que con uno inventado. */
+function nombreDelJuegoElegido() {
+  const j = JUEGOS.find(x => x.slug === app.juegoElegido);
+  return j ? j.nombre : null;
+}
+
+/** Select para cambiar de juego desde el panel del presentador, sin volver al menú.
+   Primera fila: «Nombre del juego». Segunda fila: el <select> con el nombre
+   del juego elegido. Al cambiar, se actualiza el juego y se redibuja el panel.
+   Ambas filas con text-fitting 1+1 (una fila + una de gracia). */
 function selectorJuegoHostHTML() {
   const opciones = JUEGOS
     .filter(j => j.listo)
@@ -731,14 +739,6 @@ function selectorJuegoHostHTML() {
       <span class="rotulo">Nombre del juego</span>
       <select class="juego-host-select" data-accion="cambiar-juego-host">${opciones}</select>
     </div>`;
-}
-
-/* El nombre visible del juego elegido. Si el slug guardado ya no existe (una
-   partida vieja, un juego retirado), devuelve null y la cabecera no dibuja el
-   bloque: mejor sin dato que con uno inventado. */
-function nombreDelJuegoElegido() {
-  const j = JUEGOS.find(x => x.slug === app.juegoElegido);
-  return j ? j.nombre : null;
 }
 
 function vistaMenu() {
