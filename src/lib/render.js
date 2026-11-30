@@ -96,7 +96,7 @@ function filaRevelada(p, { yo = false, puesto = false } = {}) {
  *   - footer: HTML de los botones del pie
  *   - vacio: mensaje si no hay nadie
  */
-export function ceremoniaHTML(tabla, paso, { miId = null, footer = '', vacio = '' } = {}) {
+export function ceremoniaHTML(tabla, paso, { miId = null, footer = '', vacio = '', toqueRevelar = false } = {}) {
   const titulo = `
     <h1 class="titulo-ceremonia">
       <img src="public/img/titulo-tabla.webp" alt="Tabla de clasificación" class="titulo-svg">
@@ -162,6 +162,10 @@ export function ceremoniaHTML(tabla, paso, { miId = null, footer = '', vacio = '
 
         ${primeroVisible && resto.length && !muestraResto
           ? `<p class="pista-ceremonia">Toca para ver el resto de la tabla</p>`
+          : ''}
+
+        ${toqueRevelar
+          ? `<p class="toque-revelar">Toque la pantalla o una tecla para revelar</p>`
           : ''}
 
         ${footer ? `<div class="ceremonia-footer">${footer}</div>` : ''}

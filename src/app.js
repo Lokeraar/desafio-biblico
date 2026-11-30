@@ -1615,6 +1615,7 @@ function vistaCeremonia(s) {
   return ceremoniaHTML(tabla, paso, {
     miId: app.yo?.playerId ?? null,
     footer,
+    toqueRevelar: true,
     vacio: 'Nadie participó en esta partida.'
   });
 }
@@ -2040,9 +2041,9 @@ function salaEsperaHTML(s) {
              <p class="chico centro" style="text-align:center; margin:0; color:var(--tu-100)">
                Ya están dentro ${cuantos} participante${cuantos === 1 ? '' : 's'}:
              </p>
-             <ul class="lista-espera-tv">
-               ${dentro.slice(0, 12).map(p => `<li>${esc(p.name)}</li>`).join('')}
-             </ul>
+             <div class="lista-jugadores">
+               ${dentro.slice(0, 12).map(p => `<span class="jug">${esc(p.name)}</span>`).join('')}
+             </div>
              ${cuantos > 12
                ? `<p class="mini tenue centro" style="text-align:center; margin:0">
                     y ${cuantos - 12} más…
@@ -2176,7 +2177,7 @@ function vistaTV() {
   const r = s.round;
   return `
     ${barraVolver({ extra: '<span class="mini tenue">Pantalla del televisor</span>' })}
-    <main class="crecer columna" style="gap:1.5rem">
+    <main class="crecer columna tela tv" style="gap:1.5rem">
       <div class="fila-entre">
         <h1 style="font-size:var(--t-xl); margin:0">Desafío Bíblico</h1>
         ${/*
