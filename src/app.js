@@ -3543,7 +3543,16 @@ document.addEventListener('click', async ev => {
             }
           });
         }
-        const r = await app.cliente.unirse(codigo, nombre);
+        let r;
+        try {
+          r = await app.cliente.unirse(codigo, nombre);
+        } catch (e) {
+          /* Error de red o de servidor no controlado: no dejar la pantalla
+             congelada con el globito gris. Mostrar aviso y seguir en el
+             formulario para que pueda reintentar. */
+          ponerAviso('error', traducirError(e?.message ?? 'No se pudo entrar a la sala. Intenta de nuevo.'));
+          return;
+        }
         if (r.error) {
           /* Sala cerrada no es un error de escritura: el codigo estaba bien y
              la sala ya no existe. Merece su propia pantalla, que le diga que
