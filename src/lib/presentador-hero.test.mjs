@@ -67,11 +67,30 @@ t(/<span class="rotulo">Nombre del juego<\/span>/.test(app),
 t(/<select class="juego-host-select"[^>]*data-accion="cambiar-juego-host"/.test(app),
   'la segunda fila es un select que cambia el juego');
 t(/case 'cambiar-juego-host'/.test(app), 'y la accion esta cableada');
+t(/<span class="fila-host-select">/.test(app),
+  'el select va en un envoltorio que dibuja la flecha');
 
-/* Las DOS pantallas del presentador lo usan. */
+/* --- 2.b TIENE QUE PARECER UN CONTROL -------------------------------- */
+/* Medido en Brave: el select salia sin borde y sin flecha, pegado al borde
+   IZQUIERDO mientras su rotulo estaba a la derecha, y apoyado sobre el
+   titulo «Panel del presentador». Parecia texto muerto. */
+t(/\.select-juego-host \.fila-host-select::after\s*\{[^}]*content:\s*'\\25BC'/.test(css),
+  'la flecha del desplegable se dibuja: sin ella no se ve que se puede tocar');
+t(/\.select-juego-host \.juego-host-select\s*\{[^}]*width:\s*auto/.test(css),
+  'el select se encoge a su texto y queda a la derecha, bajo su rotulo');
+t(/\.select-juego-host \.juego-host-select\s*\{[^}]*border-bottom:/.test(css),
+  'y lleva una linea que lo separa del fondo: se lee como campo');
+t(/\.fila-entre:has\(> \.select-juego-host\)\s*\{[^}]*margin-bottom:\s*\.5rem/.test(css),
+  'la cabecera deja aire hasta el titulo: medido, eran 6 px');
+
+/* Las TRES pantallas del presentador lo usan:
+   1. la de crear la sala (la que se abre al pulsar «Soy presentador»),
+   2. la del juego de seleccion simple,
+   3. la del juego de completar el versiculo.
+   La primera faltaba: al entrar al panel no se veia el nombre del juego. */
 const usos = app.match(/\$\{selectorJuegoHostHTML\(\)\}/g) ?? [];
-t(usos.length === 2,
-  `las dos pantallas del presentador usan el bloque del Hero; hay ${usos.length}`);
+t(usos.length === 3,
+  `las tres pantallas del presentador usan el bloque del Hero; hay ${usos.length}`);
 
 /* --- 3. TEXT-FITTING 1+1 EN LAS DOS FILAS ----------------------------- */
 const rolRotulo = ROLES.find(r => /^\.select-juego-host \.rotulo$/.test(r.sel));

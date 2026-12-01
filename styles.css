@@ -3356,24 +3356,56 @@ body.tv .opciones { grid-template-columns: 1fr; }
   line-height: 1.1;
   text-transform: none;
 }
+.select-juego-host .fila-host-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  max-width: 100%;
+}
+/* La flecha se dibuja aqui y no se hereda del estilo global: este select no
+   lleva caja, y sin flecha parece texto muerto. Medido: el bloque quedaba
+   pegado al borde izquierdo, lejos de su rotulo, y nadie lo reconocia como
+   control. */
+.select-juego-host .fila-host-select::after {
+  content: '\25BC';
+  flex: 0 0 auto;
+  font-size: .62em;
+  line-height: 1;
+  margin-left: .3em;
+  color: var(--tinta-suave);
+  pointer-events: none;
+}
 .select-juego-host .juego-host-select {
   font-size: var(--t-sm);
   font-weight: 800;
   color: var(--tinta);
   background: transparent;
   border: none;
-  border-radius: 4px;
-  padding: .2rem .4rem;
+  border-bottom: 1px solid rgba(110, 227, 238, .38);
+  border-radius: 4px 4px 0 0;
+  padding: .1rem .2rem .15rem;
   cursor: pointer;
   white-space: nowrap;
-  /* Nunca mas ancho que la caja que lo contiene: el nombre del juego mas
-     largo («Completar el versiculo») tiene que caber sin empujar la
-     cabecera. */
+  /* width auto: la regla global de los select los estira al 100%, y con eso
+     el nombre del juego quedaba pegado al borde izquierdo mientras su rotulo
+     estaba a la derecha. Asi se encoge al texto y queda debajo de su rotulo. */
+  width: auto;
+  min-width: 0;
   max-width: 100%;
+  appearance: none;
+  -webkit-appearance: none;
 }
 .select-juego-host .juego-host-select:focus {
   outline: 2px solid var(--tu-300);
   outline-offset: 2px;
+}
+/* Aire abajo: medido en Brave, el select quedaba a 6 px del titulo «Panel del
+   presentador» y parecia parte de el. Con el bloque alineado a la derecha el
+   choque se nota menos, pero 6 px sigue siendo poco. */
+.fila-entre:has(> .select-juego-host) {
+  margin-bottom: .5rem;
 }
 
 /* TRES PIEZAS NO CABEN EN UN TELEFONO DE PIE.

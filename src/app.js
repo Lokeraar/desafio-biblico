@@ -743,7 +743,14 @@ function selectorJuegoHostHTML() {
   return `
     <div class="select-juego-host">
       <span class="rotulo">Nombre del juego</span>
-      <select class="juego-host-select" data-accion="cambiar-juego-host">${opciones}</select>
+      ${/* EL ENVOLTORIO DIBUJA LA FLECHA.
+           El select del nombre del juego no lleva caja (es una linea de
+           cabecera), y sin flecha se lee como texto muerto: nadie descubre
+           que se puede tocar. La flecha va aqui y no en el select para no
+           depender del estilo global de los select, que este bloque no usa. */''}
+      <span class="fila-host-select">
+        <select class="juego-host-select" data-accion="cambiar-juego-host">${opciones}</select>
+      </span>
     </div>`;
 }
 
@@ -1165,6 +1172,12 @@ function vistaHost() {
     return `
       <div class="fila-entre">
         <button class="boton boton-secundario" data-ir="menu">← Volver</button>
+        ${/* EL HERO TAMBIEN AQUI.
+             Esta es la pantalla en la que se entra al pulsar «Soy presentador»:
+             el panel, antes de que exista la sala. El nombre del juego va
+             arriba a la derecha, con su select para poder cambiar de juego
+             sin volver al menú, igual que en las pantallas de juego. */''}
+        ${selectorJuegoHostHTML()}
       </div>
       <main class="crecer columna centro host-config">
         <h1>Panel del presentador</h1>

@@ -71,6 +71,46 @@ la fila con «← Menú» y «En línea», que no caben (faltan ~120 px).
 - [x] `src/lib/presentador-hero.test.mjs`: 24 comprobaciones, con los cinco
       defectos inyectados comprobados
 
+## T14 — Lo que la app real mostró y las pruebas no veían
+
+Las 24 comprobaciones estaban en verde y el Hero **se veía mal**. Se midió en
+Brave, contra la app servida en local, a 390x844 y a 844x390:
+
+| Medido | Antes | Después |
+|---|---|---|
+| Bloque alineado con su rótulo | no (el select llegaba a 358, el rótulo a 374, y el texto iba pegado al borde izquierdo) | sí (374 = 374) |
+| Flecha del desplegable | ninguna | ▼ dibujada por el envoltorio |
+| Línea que lo separa del fondo | ninguna | 0.76 px |
+| Hueco hasta el título | 6 px | 10 px de pie, 13 px acostado |
+| Texto del select desbordado | no | no |
+| Se solapa con «Volver» o el título | no | no |
+
+Las tres causas, todas del CSS y ninguna visible en una prueba estática:
+
+1. La regla global de los `select` los estira al 100%. El nombre del juego
+   llenaba los 358 px de la cabecera con su texto pegado a la izquierda,
+   mientras su rótulo estaba a la derecha: parecían dos cosas distintas. Se
+   arregla con `width: auto`.
+2. `background: transparent` mataba el fondo que dibuja la flecha, y
+   `border: none` quitaba la caja. El select quedó como texto muerto: nada
+   decía que se podía tocar, al lado de los otros selects que sí llevan ▼.
+   Se arregla dibujando la flecha en un envoltorio `.fila-host-select`.
+3. El bloque quedaba a 6 px del título «Panel del presentador». Se arregla
+   con medio rem de margen bajo la cabecera.
+
+Un detalle de método: la comprobación de alineación compara el **envoltorio**
+con el rótulo, no el `select`. El `select` termina 16 px antes porque ahí va
+la flecha, y compararlo daba un falso «desalineado».
+
+### Por qué no hay captura
+
+`Page.captureScreenshot` necesita la superficie compuesta, y Android deja de
+producir fotogramas para una app en segundo plano: la llamada se cuelga. Con
+`fromSurface: false` (captura desde el renderizador) también se cuelga. La
+medición desde el DOM no tiene ese problema y dice lo mismo con números, así
+que la verificación de este bloque es **medida, no mirada** — y no obliga a
+quitarle el teléfono a Christian mientras lo usa.
+
 ## Lo que NO está confirmado de producción
 
 Todo esto está en el repo y publicado, pero **sin verificación visual**: el
@@ -82,7 +122,7 @@ puente de CDP estaba caído y no se abrió el navegador.
 | «Pausar» bajo el versículo en acostado | En el repo, 14 pruebas | Girar el teléfono en el panel del presentador |
 | Sala de espera en dos columnas | En el repo, 14 pruebas | Girar el teléfono en la sala de espera |
 | QR del televisor cuadrado | En el repo, 7 pruebas | Mirar la pantalla del televisor |
-| Hero «Nombre del juego» + select | En el repo, 24 pruebas | Abrir el panel en vertical y en acostado |
+| Hero «Nombre del juego» + select | En el repo, 28 pruebas y medido en Brave (T14) | Falta la captura: se mide, no se mira |
 | Llave solo al crear la sala | En el repo, 45 + 24 pruebas | Entrar al panel sin llave y crear una sala |
 | Los 8 artboards de `design/completo` marcados `implemented` | En el repo | El estado del Canvas no dice nada de la app real |
 | `design/pantallas-actuales` (3 artboards) | `sent` / `in progress` | **NUNCA se implementaron**: son la segunda tanda |
