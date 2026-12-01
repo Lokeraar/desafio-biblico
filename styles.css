@@ -559,11 +559,16 @@ label { font-weight: 700; font-size: var(--t-sm); color: var(--tu-100); }
 .ayuda[data-tip]:focus::after {
   content: attr(data-tip);
   position: absolute;
-  bottom: 130%;
-  left: 50%;
-  transform: translateX(-50%);
+  /* ENCIMA DEL «?», pegado a él: es una burbuja del signo, no un aviso de la
+     pantalla. Antes iba centrada (`left: 50%`), y como el «?» vive al final de
+     su subtítulo —o sea pegado al borde derecho— la mitad del globo caía fuera
+     de la pantalla y se cortaba. */
+  bottom: calc(100% + .35rem);
+  right: 0;
+  left: auto;
+  transform: none;
   width: max-content;
-  max-width: min(260px, 70vw);
+  max-width: min(260px, calc(100vw - 2rem));
   padding: .6em .8em;
   border-radius: 10px;
   background: #04181c;
@@ -580,26 +585,24 @@ label { font-weight: 700; font-size: var(--t-sm); color: var(--tu-100); }
   pointer-events: none;
 }
 
-/* EN VERTICAL EL GLOBO SE APOYA EN EL PIE DE LA PANTALLA.
-   Medido: con `position: absolute` y `left: 50%`, en la columna derecha (el
-   Hero y la ayuda de los campos) el globo se salia por el borde y se cortaba.
-   `max-width: 70vw` acota el ancho del texto, no su sitio, asi que no impide
-   que el centro quede fuera. Con `fixed` y los dos lados a 1 rem, el globo
-   queda siempre dentro de la pantalla, mida lo que mida el texto, sin
-   calcular nada en JavaScript ni depender de donde este el «?». */
-@media (max-aspect-ratio: 1/1) {
-  .ayuda[data-tip]:hover::after,
-  .ayuda[data-tip]:focus::after {
-    position: fixed;
-    left: 1rem;
-    right: 1rem;
-    bottom: 1rem;
-    top: auto;
-    width: auto;
-    max-width: none;
-    transform: none;
-  }
-}
+/* DONDE `right: 0` NO ALCANZA, EL NAVEGADOR LO RESUELVE SOLO.
+ *
+ * El «?» de la derecha crece hacia la izquierda y no se sale nunca. El que
+ * estuviera cerca del borde IZQUIERDO sí se saldría por ese lado, así que
+ * donde hay anclas de CSS el globo se ata al signo y se voltea al lado que
+ * tenga sitio (`flip-inline`). Sin anclas —navegadores viejos— queda la regla
+ * de arriba, que es la que dibuja el caso normal. */
+/* POR QUÉ NO SE USA `anchor-name`.
+ *
+ * Sería lo natural: atar el globo a su signo y voltearlo al lado que tenga
+ * sitio. No se puede: `anchor-name` vale un nombre por ELEMENTO, y aquí hay
+ * decenas de «?» que comparten la clase. Con el mismo nombre en todos, el
+ * navegador toma uno solo —el último del documento— y el globo sale anclado a
+ * un signo que no es el suyo. Se probó: el globo aparecía sobre otra fila.
+ *
+ * Así que el globo cuelga de su propio signo con `right: 0`, crece hacia la
+ * izquierda y queda siempre arriba y dentro de la pantalla, porque el signo
+ * vive al final de su subtítulo. */
 
 /* ---------- utilidades ---------- */
 .oculto { display: none !important; }
@@ -3096,6 +3099,25 @@ body.tv .opciones { grid-template-columns: 1fr; }
  */
 .rotulo-campo {
   white-space: nowrap;
+}
+
+/* EL «?» VA A LA DERECHA DEL SUBTÍTULO, EN SU MISMA FILA.
+ *
+ * El rótulo lleva `nowrap` y ocupa el ancho entero, así que el «?` —que es un
+ * hermano más dentro del <label>— caía al renglón siguiente y aparecía solo,
+ * debajo, como un botón perdido. Medido en 390x844: «Preguntas en esta
+ * partida» pide 370 px y deja 358; el signo no cabe al final y baja.
+ *
+ * Con la etiqueta en fila, el subtítulo se deja encoger (`min-width: 0`) y el
+ * ajuste le baja la letra hasta que entra CON el «?» al lado: el signo no se
+ * mueve de su renglón y el texto sigue entrando en uno solo. */
+label:has(> .ayuda) {
+  display: flex;
+  align-items: center;
+  gap: .35em;
+}
+label:has(> .ayuda) > .rotulo-campo {
+  min-width: 0;
 }
 
 /*

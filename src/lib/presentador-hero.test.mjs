@@ -142,5 +142,33 @@ t(/\.select-juego-host \.rotulo\s*\{[^}]*white-space:\s*nowrap/.test(css),
 t(/\.select-juego-host \.juego-host-select\s*\{[^}]*max-width:\s*100%/.test(css),
   'el select nunca es mas ancho que su caja');
 
+/* --- 6. EL «?» Y SU BURBUJA ------------------------------------------- */
+/* Pedido por Christian el 2026-12-01: el signo va a la DERECHA del subtítulo,
+   en su misma fila, y el globo sale como burbuja ENCIMA del signo, no en otro
+   sitio. Medido antes en 390x844: «Preguntas en esta partida» pide 370 px en
+   358, y el «?» caía al renglón siguiente, solo, como un botón perdido. */
+t(/label:has\(> \.ayuda\)\s*\{[^}]*display:\s*flex/.test(css),
+  'la etiqueta del subtítulo pone el «?» en su misma fila');
+t(/label:has\(> \.ayuda\)\s*\{[^}]*align-items:\s*center/.test(css),
+  'y lo alinea con el texto, no en una fila aparte');
+t(/label:has\(> \.ayuda\) > \.rotulo-campo\s*\{[^}]*min-width:\s*0/.test(css),
+  'el subtítulo se deja encoger: sin eso el «?» vuelve al renglón de abajo');
+
+const globo = css.slice(css.indexOf('.ayuda[data-tip]:hover::after'));
+const reglaGlobo = globo.slice(0, globo.indexOf('}'));
+t(/bottom:\s*calc\(100% \+ \.35rem\)/.test(reglaGlobo),
+  'el globo se apoya ENCIMA del signo');
+t(/right:\s*0/.test(reglaGlobo),
+  'y crece hacia la izquierda: el signo vive al final de su subtítulo');
+/* Se comprueba en positivo y no buscando `left: 50%`: ese texto aparece en el
+   comentario que explica el cambio, y una prueba que busca palabras las
+   encuentra en el comentario. Ya pasó en este proyecto. */
+t(/left:\s*auto/.test(reglaGlobo) && /transform:\s*none/.test(reglaGlobo),
+  'no va centrado: centrado se salía por el borde derecho de la pantalla');
+t(!/position:\s*fixed/.test(reglaGlobo),
+  'el globo no se va al pie de la pantalla: es una burbuja de su signo');
+t(/max-width:\s*min\(260px, calc\(100vw - 2rem\)\)/.test(reglaGlobo),
+  'el globo nunca es más ancho que la pantalla');
+
 console.log(`\nRESULTADO: ${ok} correctas, ${fail} fallas`);
 if (fail) process.exit(1);
