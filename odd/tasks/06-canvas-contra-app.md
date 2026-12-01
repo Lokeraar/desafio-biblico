@@ -28,8 +28,8 @@ en el prompt #162 de la sesión `01a1f6df`).
 | 11 | Nombre del juego 1+1 en la cabecera | `9ba2yp1m` | **SÍ** | `src/lib/ajuste.js` ROLES |
 | 12 | Select de juego en el Hero del panel | pedido del 2026-11-30 | **SÍ** | `src/app.js` `selectorJuegoHostHTML()` |
 | 13 | **Modales: espaciado único y botones con text-fitting 1+1** | `iahbuy30` | **HECHO** | commit `?` — tokens `--esp-caja`/`--esp`, gaps en línea fuera de los modales, `min-width:0` + `flex-wrap`, rol `.modal button` en ROLES, suite `src/lib/modales.test.mjs` (23 pruebas, 4 defectos inyectados comprobados) |
-| 14 | **«Pausar» debajo a la izquierda del versículo (horizontal)** | `01lotrmf` | **NO** | ver abajo |
-| 15 | **Sala de espera en dos columnas (horizontal)** | `7cg72uhv` | **NO** | ver abajo |
+| 14 | **«Pausar» debajo a la izquierda del versículo (horizontal)** | `01lotrmf` | **HECHO** | commit `74aa51c` — `esHorizontal()`, el botón cambia de columna en el marcado, `.pausa-abajo` en la hoja, suite `src/lib/presentador-pausa.test.mjs` (14 pruebas, 4 defectos inyectados comprobados) |
+| 15 | **Sala de espera en dos columnas (horizontal)** | `7cg72uhv` | **HECHO** | commit `1766d78` — datos y orbe como bloques hermanos, CSS en dos columnas con línea fina, suite `src/lib/sala-espera-columnas.test.mjs` (14 pruebas, 3 defectos inyectados comprobados) |
 | 16 | **QR del TV: 8 px de aire arriba y cuadrado** | `ynmsl2or` | **YA CUMPLÍA** | ver abajo |
 | 17 | Formulario de entrada en 2 columnas (horizontal) | `02-entrar` | **SÍ** | `styles.css:2772-2781` |
 
@@ -59,20 +59,44 @@ Lo que faltaba y se agregó:
   al inyectar cada defecto: quitar `min-width: 0`, quitar el rol de ajuste,
   devolver un `gap` en línea a una fila del modal, y quitar `flex-wrap`.
 
-### 14 — «Pausar» debajo a la izquierda del versículo
+### 14 — «Pausar» debajo a la izquierda del versículo — HECHO
 
-El comentario `01lotrmf` lo pide para la ronda acostada del presentador. En la
-app el botón vive en `.zona-controles` (`src/app.js:1379`) y la clase
-`pausa-abajo` **no existe** en `styles.css`. Además `.panel-host
-.zona-enunciado` no usa `justify-content: flex-start` en horizontal.
+El botón cambia de COLUMNA, así que esto no se puede resolver con CSS: se
+movió en el marcado.
 
-### 15 — Sala de espera en dos columnas (horizontal)
+- `esHorizontal()` en `src/app.js`: pregunta lo mismo que la regla de
+  acostado del CSS (`min-aspect-ratio: 1/1`), para que el marcado y la hoja
+  no se contradigan.
+- En acostado, el botón va dentro de `.zona-enunciado` con la clase
+  `pausa-abajo`; en vertical se queda junto a «Cerrar pulsaciones».
+- Al girar el dispositivo se vuelve a pintar. `render()` no reescribe el DOM
+  si el HTML no cambió, así que el confeti de la ceremonia no se reinicia.
+- CSS: `.pausa-abajo { margin-top: auto; align-self: flex-start; width:
+  auto; }` y `.zona-enunciado { justify-content: flex-start; }` en acostado.
+- Suite `src/lib/presentador-pausa.test.mjs`: 14 comprobaciones. Se comprobó
+  que FALLAN al inyectar cada defecto: sin `esHorizontal`, sin
+  `margin-top: auto`, sin el repintado al girar y con el enunciado centrado.
 
-El comentario `7cg72uhv` pide: en horizontal, todo a la izquierda y **solo el
-orbe** a la derecha, con una línea fina de separación. En la app la pantalla
-espera es una sola columna (`src/app.js:1857`,
-`<main class="crecer columna centro">`). No hay dos columnas ni borde
-izquierdo.
+### 15 — Sala de espera en dos columnas (horizontal) — HECHO
+
+Aquí no se mueve nada de sitio: el texto y el orbe pasan a ser dos bloques
+HERMANOS y lo que cambia es la dirección de la columna. Por eso es **solo
+CSS**: girar no necesita repintar.
+
+- `.sala-espera-datos` agrupa los textos; `.orbe-espera` queda al lado.
+- En acostado: la pantalla es una fila, los datos ocupan lo que sobra
+  alineados a la izquierda, y el orbe toma su propia columna (34 %) con una
+  línea fina de división. En vertical se queda como estaba.
+- **Ojo con el nombre:** la clase se llama `.sala-espera-datos` y NO
+  `.espera-datos`, porque esa segunda ya existe y la usa la sala de espera
+  del juego de selección simple (`src/lib/versiculo.js:468`). La primera
+  versión de este cambio se colisionó con ella y se corrigió.
+- Suite `src/lib/sala-espera-columnas.test.mjs`: 14 comprobaciones. Se
+  comprobó que FALLAN al inyectar cada defecto: con el orbe dentro de los
+  datos, con la pantalla en columna al acostarse y con la división como
+  tarjeta en vez de línea fina. Para el primero hizo falta un conteo real
+  de anidamiento de `<div>`: una expresión regular también se cumplía con el
+  orbe dentro, y por eso no lo detectaba.
 
 ### 16 — QR del televisor: cuadrado y con aire arriba — YA CUMPLÍA
 
