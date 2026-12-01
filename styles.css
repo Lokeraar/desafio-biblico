@@ -2677,6 +2677,10 @@ body.tv .opciones { grid-template-columns: 1fr; }
   aspect-ratio: 1;
 }
 .qr-tv-grande svg { width: 100%; height: 100%; display: block; }
+/* Esta clase la usa la sala de espera del juego de seleccion simple
+   (`src/lib/versiculo.js`). NO es la de la sala de espera del jugador en
+   «Completar el versiculo», que se llama `.sala-espera-datos`: son dos
+   pantallas distintas y no pueden compartir nombre. */
 .espera-datos { display: flex; flex-direction: column; align-items: center; gap: .4rem; }
 
 /* ---------- panel del presentador ---------- */
@@ -3098,6 +3102,63 @@ body.tv .opciones { grid-template-columns: 1fr; }
   flex: 1 1 auto;
   min-height: 0;
   padding-top: .3rem;
+}
+
+/* =====================================================================
+   SALA DE ESPERA: EN ACOSTADO, DOS COLUMNAS
+   ---------------------------------------------------------------------
+   Artboard `design/completo/03-sala-espera.html`, comentario `7cg72uhv`:
+   «Muévelo a una segunda columna, en la primera estaría lo demás, en la
+   segunda solo el thinking-orb en grande».
+
+   POR QUE ES SOLO CSS Y NO UN REPINTADO
+   --------------------------------------
+   Aquí no hace falta mover nada de sitio: el texto y el orbe ya son dos
+   bloques hermanos. Lo que cambia es la DIRECCION de la columna que los
+   contiene. Con CSS se resuelve sin volver a pintar, asi que girar el
+   dispositivo no reinicia nada.
+
+   En vertical se sigue como estaba: una columna con los datos y el orbe
+   debajo, que llena su caja y cierra la pantalla con el rotulo al pie.
+   ===================================================================== */
+.sala-espera-jugador {
+  /* Vertical: los datos arriba, el orbe abajo, como siempre. */
+  flex-direction: column;
+}
+.sala-espera-datos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+@media (min-aspect-ratio: 1/1) {
+  /* Acostado: los datos a la izquierda y SOLO el orbe a la derecha. */
+  .sala-espera-jugador {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 1rem;
+  }
+  .sala-espera-datos {
+    align-items: flex-start;
+    justify-content: center;
+    text-align: left;
+  }
+  .sala-espera-jugador .orbe-espera {
+    /* La division es una LINEA FINA: separa sin competir con el contenido.
+       Ni tarjeta ni fondo distinto. */
+    flex: 0 0 34%;
+    border-left: 1px solid rgba(110, 227, 238, .18);
+    padding: .3rem 0 0 1rem;
+    align-items: center;
+    justify-content: center;
+  }
+  .sala-espera-jugador .orbe-espera .orbe-txt {
+    text-align: center;
+  }
 }
 
 /* El globo es quien crece. `min-height: 0` es obligatorio: sin el, un hijo

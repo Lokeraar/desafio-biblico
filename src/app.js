@@ -1893,27 +1893,35 @@ function vistaJugador(vista = 'play') {
            `barraVolver` acepta un `extra` que ya se coloca a la derecha con
            `space-between`, asi que no hace falta marcado nuevo. */''}
       ${barraVolver({ extra: rotuloJuego() })}
-      <main class="crecer columna centro" style="gap:1rem">
-        <h2 style="font-size:var(--t-lg)">Ya estás dentro</h2>
-        <p class="tenue centro chico" style="text-align:center; max-width:30ch">
-          Espera a que el presentador lance la primera pregunta.
-        </p>
-        ${/* EL NOMBRE NO ES UN CODIGO.
-             Este parrafo llevaba `class="codigo-sala"`, que es la clase del
-             codigo de sala y trae `font-family: "Courier New", monospace`.
-             El nombre de una persona se leia como un dato tecnico, y ademas
-             Courier ocupa mucho mas: por eso habia que bajarle la letra.
-             Se queda con la letra de la app y el tamano del artboard
-             (`esp-nombre`: 800 de peso, sin monoespaciada). */''}
-        <p class="nombre-espera">${esc(yo.name)}</p>
-        ${/* Dice DONDE aparece el nombre, que es el dato que le falta a quien
-             acaba de escribirlo y no sabe como se vera en la tabla. */''}
-        <p class="chico tenue centro" style="text-align:center; max-width:30ch">
-          Este es tu nombre/alias en esta partida
-        </p>
-        <p class="chico tenue">${miPuntaje?.score ?? 0} puntos</p>
+      <main class="crecer columna centro sala-espera-jugador" style="gap:1rem">
+        <div class="sala-espera-datos">
+          <h2 style="font-size:var(--t-lg)">Ya estás dentro</h2>
+          <p class="tenue centro chico" style="text-align:center; max-width:30ch">
+            Espera a que el presentador lance la primera pregunta.
+          </p>
+          ${/* EL NOMBRE NO ES UN CODIGO.
+               Este parrafo llevaba `class="codigo-sala"`, que es la clase del
+               codigo de sala y trae `font-family: "Courier New", monospace`.
+               El nombre de una persona se leia como un dato tecnico, y ademas
+               Courier ocupa mucho mas: por eso habia que bajarle la letra.
+               Se queda con la letra de la app y el tamano del artboard
+               (`esp-nombre`: 800 de peso, sin monoespaciada). */''}
+          <p class="nombre-espera">${esc(yo.name)}</p>
+          ${/* Dice DONDE aparece el nombre, que es el dato que le falta a quien
+               acaba de escribirlo y no sabe como se vera en la tabla. */''}
+          <p class="chico tenue centro" style="text-align:center; max-width:30ch">
+            Este es tu nombre/alias en esta partida
+          </p>
+          <p class="chico tenue">${miPuntaje?.score ?? 0} puntos</p>
+        </div>
         ${/* El orbe dice «la app sigue trabajando», para que la espera no se lea
-             como un cuelgue. El estado sale de `lib/orbe.js`, no se elige aqui. */''}
+             como un cuelgue. El estado sale de `lib/orbe.js`, no se elige aqui.
+
+             EN ACOSTADO va en su PROPIA columna, a la derecha, con los datos a
+             la izquierda. Artboard `design/completo/03-sala-espera.html`,
+             comentario `7cg72uhv`: «Muévelo a una segunda columna, en la
+             primera estaría lo demás, en la segunda solo el thinking-orb en
+             grande». Es lo mismo que hace el CSS, sin repintar al girar. */''}
         <div class="orbe-espera" data-orbe="${estadoDeSala('esperando')}">
           <div class="orbe-globo"><canvas aria-hidden="true"></canvas></div>
           <span class="orbe-txt">Esperando al presentador</span>
