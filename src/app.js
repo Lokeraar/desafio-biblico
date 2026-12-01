@@ -754,6 +754,19 @@ function selectorJuegoHostHTML() {
     </div>`;
 }
 
+/** El estado de la conexión, como etiqueta.
+ *
+ * Va en el PIE y no en la cabecera. Medido en 390x844: en la cabecera del
+ * panel del presentador, «← Menú» 153 px + esta etiqueta 62 px + el bloque del
+ * Hero 250 px = 465 px en 358 disponibles. La etiqueta era la que robaba el
+ * ancho, y el Hero pagaba la cuenta encogiendo la letra o bajando a su propio
+ * renglón. Abajo no compite con nada: es información de estado, y ahí se lee. */
+function estadoConexionHTML() {
+  return `<span class="fila chico estado-conexion">
+        <span class="punto-vivo"></span> En línea
+      </span>`;
+}
+
 function vistaMenu() {
   const juegos = JUEGOS;
   const disponibles = juegos.filter(j => j.listo).length;
@@ -964,9 +977,6 @@ function panelVersiculo(estado) {
   const cabecera = `
     <div class="fila-entre">
       <button class="boton boton-secundario" data-accion="pedir-cerrar-sala">← Menú</button>
-      <span class="fila chico">
-        <span class="punto-vivo"></span> En línea
-      </span>
       ${selectorJuegoHostHTML()}
     </div>`;
 
@@ -1213,11 +1223,14 @@ function vistaHost() {
         </div>
 
         ${avisoHTML()}
-        <button class="boton-grande" data-accion="crear-sala"
-                style="max-width:var(--ancho-form)" ${puedeCrear ? '' : 'disabled'}
-                title="${puedeCrear ? '' : esc(porQueNo)}">
-          Crear sala
-        </button>
+        <div class="fila-entre pie-host">
+          ${estadoConexionHTML()}
+          <button class="boton-grande" data-accion="crear-sala"
+                  style="max-width:var(--ancho-form)" ${puedeCrear ? '' : 'disabled'}
+                  title="${puedeCrear ? '' : esc(porQueNo)}">
+            Crear sala
+          </button>
+        </div>
         ${puedeCrear ? '' : `<p class="chico tenue" style="margin:0">${esc(porQueNo)}</p>`}
       </main>`;
   }
@@ -1245,9 +1258,6 @@ function vistaHost() {
   return `
     <div class="fila-entre">
       <button class="boton boton-secundario" data-accion="pedir-cerrar-sala">← Menú</button>
-      <span class="fila chico">
-        <span class="punto-vivo"></span> En línea
-      </span>
       ${selectorJuegoHostHTML()}
     </div>
 
@@ -1358,7 +1368,8 @@ function vistaHost() {
       </div>
 
       ${r ? `
-        <div class="fila-entre" style="margin-top:auto; padding-top:1rem">
+        <div class="fila-entre pie-host" style="margin-top:auto; padding-top:1rem">
+          ${estadoConexionHTML()}
           <button class="boton boton-peligro" data-accion="pedir-terminar">
             Terminar el juego
             ${ayuda('Cierra la partida y muestra la tabla de clasificación. Te pedirá confirmar.')}
@@ -2999,6 +3010,18 @@ async function cerrarYSalir({ aMenu = true } = {}) {
 /* Acciones                                                            */
 /* ------------------------------------------------------------------ */
 document.addEventListener('click', async ev => {
+  /* El «?» de ayuda NO es parte del control al que acompaña.
+     Va dentro del <label for="...">, y el toque en la etiqueta ejecuta su
+     comportamiento por defecto: abrir o enfocar el <select> asociado. Por eso
+     tocar cualquier globo abria el select, como si el tooltip fuera el campo.
+     Se corta AQUI, en fase de burbuja, antes de que la etiqueta lo active:
+     `preventDefault` deja el evento cancelado y el label no ejecuta nada. */
+  if (ev.target.closest('.ayuda')) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    return;
+  }
+
   const elNav = ev.target.closest('[data-ir]');
   if (elNav) { ir(elNav.dataset.ir); return; }
 

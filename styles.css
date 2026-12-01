@@ -575,6 +575,30 @@ label { font-weight: 700; font-size: var(--t-sm); color: var(--tu-100); }
   text-align: left;
   z-index: 50;
   box-shadow: var(--sombra);
+  /* El globo informa, no se toca: si capturara el puntero, el toque se
+     quedaria en el y no en el control que explica. */
+  pointer-events: none;
+}
+
+/* EN VERTICAL EL GLOBO SE APOYA EN EL PIE DE LA PANTALLA.
+   Medido: con `position: absolute` y `left: 50%`, en la columna derecha (el
+   Hero y la ayuda de los campos) el globo se salia por el borde y se cortaba.
+   `max-width: 70vw` acota el ancho del texto, no su sitio, asi que no impide
+   que el centro quede fuera. Con `fixed` y los dos lados a 1 rem, el globo
+   queda siempre dentro de la pantalla, mida lo que mida el texto, sin
+   calcular nada en JavaScript ni depender de donde este el «?». */
+@media (max-aspect-ratio: 1/1) {
+  .ayuda[data-tip]:hover::after,
+  .ayuda[data-tip]:focus::after {
+    position: fixed;
+    left: 1rem;
+    right: 1rem;
+    bottom: 1rem;
+    top: auto;
+    width: auto;
+    max-width: none;
+    transform: none;
+  }
 }
 
 /* ---------- utilidades ---------- */
@@ -3355,6 +3379,10 @@ body.tv .opciones { grid-template-columns: 1fr; }
   color: var(--tinta-suave);
   line-height: 1.1;
   text-transform: none;
+  /* `nowrap` es obligatorio en todo texto ajustado: sin esto el rotulo parte
+     en dos renglones y el ajustador mira la altura, no ve que sobra ancho, y
+     declara «cabe». Es la trampa que ya costo tiempo en este proyecto. */
+  white-space: nowrap;
 }
 .select-juego-host .fila-host-select {
   position: relative;
@@ -3408,6 +3436,34 @@ body.tv .opciones { grid-template-columns: 1fr; }
   margin-bottom: .5rem;
 }
 
+/* EL PIE DEL PANEL: EL ESTADO A LA IZQUIERDA, LA ACCION A LA DERECHA.
+ *
+ * «En línea» vivia en la CABECERA, entre «← Menú» y el Hero, y era la pieza
+ * que robaba el ancho: medido en 390x844, 153 + 62 + 250 = 465 px en 358
+ * disponibles, y el Hero pagaba la cuenta encogiendo la letra o bajando a su
+ * propio renglón. Abajo no compite con nada. */
+.pie-host {
+  align-items: center;
+  gap: .6rem;
+  /* La fila ocupa el ancho entero: su padre centra a sus hijos, y sin esto el
+     pie se encogía a 279 px y «Crear sala» perdía el tamaño de antes. */
+  width: 100%;
+}
+.pie-host > .estado-conexion {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  color: var(--ok);
+}
+.pie-host > .boton,
+.pie-host > .boton-grande {
+  /* El botón se queda con lo que sobra: la acción principal no pierde tamaño
+     porque el estado ahora comparte su fila. */
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
+  margin-left: auto;
+}
+
 /* TRES PIEZAS NO CABEN EN UN TELEFONO DE PIE.
    Medido en 390x844 a 16 pt: «← Menú» 134 px + «En línea» 106 px + dos `gap`
    de 1rem 32 px dejan 86 px para el rotulo, y el nombre pide 244. Faltan
@@ -3418,18 +3474,55 @@ body.tv .opciones { grid-template-columns: 1fr; }
    donde tiene los 358 px enteros. Acostado sobran 578 px y las tres siguen en
    la misma fila. Es el mismo criterio que muestra el canvas (03-sala-espera). */
 @media (max-aspect-ratio: 1/1) {
-  .fila-entre:has(> .rotulo-juego),
-  .fila-entre:has(> .select-juego-host) {
+  .fila-entre:has(> .rotulo-juego) {
     flex-wrap: wrap;
     row-gap: .35rem;
   }
-  .fila-entre:has(> .rotulo-juego) > .rotulo-juego,
-  .fila-entre:has(> .select-juego-host) > .select-juego-host {
+  .fila-entre:has(> .rotulo-juego) > .rotulo-juego {
     flex: 0 0 100%;
     margin-left: 0;
     align-items: flex-end;
     text-align: right;
   }
+
+  /* EL HERO SE QUEDA ARRIBA A LA DERECHA, EN LA MISMA FILA, Y ENCOGE.
+   *
+   * Antes bajaba a su propia fila (`flex: 0 0 100%`). Medido en 390x844 con
+   * la app real: «← Volver» 134 px + el bloque 250 px = 384 en 358
+   * disponibles. Sobran 26 px, y el ajuste los recupera bajando la letra de
+   * 16 a 13 pt, MUY por encima del suelo de 8 pt del proyecto.
+   *
+   * Lo que se veia mal no era el tamaño: era el sitio. El bloque quedaba solo
+   * en su renglon, pegado a la derecha, con una banda vacia al lado de
+   * «← Volver» y el titulo «Panel del presentador» justo debajo: se leia como
+   * un elemento descolocado, no como parte de la cabecera. Acostado nunca paso
+   * porque ahi sobran 578 px y todo cabe en una fila.
+   *
+   * `flex: 1 1 auto` con `min-width: 0` es lo que deja encoger: la caja se
+   * queda con lo que sobra y el ajuste ve el desborde en ANCHO, que es lo que
+   * mide. Con `flex: 0 0 100%` el ancho era siempre el del contenido y el
+   * ajuste no tenia nada que ajustar. */
+  .fila-entre:has(> .select-juego-host) {
+    flex-wrap: nowrap;
+    row-gap: 0;
+  }
+  .fila-entre:has(> .select-juego-host) > .select-juego-host {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-left: auto;
+    align-items: flex-end;
+    text-align: right;
+  }
+  /* EL BOTON NO ES LO QUE ENCOGE. Si el navegador reparte la falta de ancho
+     tambien sobre el, «← Volver» parte en dos renglones: medido en 390x844,
+     la flecha quedaba sola arriba y «Volver» debajo. El que cede ancho es el
+     Hero, que tiene letra que encoger; el boton tiene una etiqueta fija y
+     solo se deforma. */
+  .fila-entre:has(> .select-juego-host) > .boton {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
   /* «En línea» es una etiqueta de estado, no una frase: tampoco parte. */
   .fila-entre:has(> .rotulo-juego) > .fila.chico,
   .fila-entre:has(> .select-juego-host) > .fila.chico {

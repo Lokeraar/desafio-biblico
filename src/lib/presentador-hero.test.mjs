@@ -20,8 +20,11 @@
    · Que el select NO es descartado por `esCajaDeTexto`: si `OPTION` no
      esta en la lista de elementos en linea, el ajustador tira el select y
      el rol es CODIGO MUERTO. Eso fue un defecto real.
-   · Que en vertical el bloque del Hero baja a su propia fila: si no, el
-     rótulo y el select se montan encima de «← Menú» y «En línea».
+   · Que en vertical el bloque del Hero SE QUEDA en la fila del botón de
+     volver y encoge la letra, en vez de bajar a un renglón propio: bajando
+     quedaba solo, pegado a la derecha, y se leía como algo descolocado.
+     Para eso el bloque tiene que poder encogerse (`flex: 1 1 auto` y
+     `min-width: 0`): con ancho fijo el ajustador no ve nada que ajustar.
    · Que las DOS pantallas del presentador usan el mismo bloque.
 
    Cada comprobación tiene un defecto que la hace fallar: se comprobó
@@ -93,14 +96,16 @@ t(usos.length === 3,
   `las tres pantallas del presentador usan el bloque del Hero; hay ${usos.length}`);
 
 /* --- 3. TEXT-FITTING 1+1 EN LAS DOS FILAS ----------------------------- */
-const rolRotulo = ROLES.find(r => /^\.select-juego-host \.rotulo$/.test(r.sel));
-const rolSelect = ROLES.find(r => /^\.select-juego-host \.juego-host-select$/.test(r.sel));
-t(!!rolRotulo, 'el rotulo «Nombre del juego» tiene rol de ajuste');
-t(rolRotulo && rolRotulo.renglones === 1, 'y va en 1 renglon + 1 de gracia');
-t(!!rolSelect, 'el select del nombre del juego tiene rol de ajuste');
-t(rolSelect && rolSelect.renglones === 1, 'y tambien en 1 renglon + 1 de gracia');
-t(rolRotulo && rolSelect && rolRotulo.categoria === rolSelect.categoria,
-  'las dos filas usan la misma escala de letra');
+const rolHero = ROLES.find(r => /^\.select-juego-host \.rotulo, \.select-juego-host \.juego-host-select$/.test(r.sel));
+t(!!rolHero, 'el Hero del panel tiene UN rol de ajuste');
+t(rolHero && rolHero.renglones === 1, 'y va en 1 renglon + 1 de gracia');
+/* UN SOLO GRUPO, no dos roles. Con dos, el ajuste los medía por separado: el
+   rotulo se quedaba en 16 pt y el nombre del juego bajaba a 11 pt para caber,
+   y la etiqueta mandaba sobre su propio valor. Medido en 390x844. */
+t(!!rolHero && /\.rotulo/.test(rolHero.sel) && /juego-host-select/.test(rolHero.sel),
+  'rotulo y select comparten grupo: se ajustan al mismo tamano');
+t(ROLES.filter(r => /select-juego-host/.test(r.sel)).length === 1,
+  'y no queda un segundo rol suelto con el mismo bloque');
 
 /* --- 4. EL SELECT NO ES DESCARTADO POR EL AJUSTADOR ------------------- */
 /* `esCajaDeTexto` deja fuera los contenedores. Un <select> tiene un
@@ -110,15 +115,30 @@ const selectFalso = { children: [{ tagName: 'OPTION' }] };
 t(esCajaDeTexto(selectFalso),
   'un select cuenta como caja de texto: el ajuste no lo descarta');
 
-/* --- 5. EN VERTICAL EL BLOQUE BAJA A SU PROPIA FILA -------------------- */
-/* Tres piezas no caben en una fila de 358 px: «← Menú», «En línea» y el
-   nombre del juego. El bloque tiene que bajar entero, como hace el rótulo
-   del jugador. */
+/* --- 5. EN VERTICAL EL BLOQUE SE QUEDA EN LA FILA Y ENCOGE ------------- */
+/* Medido en 390x844 con la app real: «← Volver» 134 px + el bloque 250 px =
+   384 px en 358 disponibles. Encogiendo la letra de 16 a 13 pt entra en la
+   MISMA fila, con holgura sobre el suelo de 8 pt del proyecto.
+
+   Lo que se veía mal era el sitio, no el tamaño: bajando a su propio renglón
+   el bloque quedaba solo, pegado a la derecha, con una banda vacía al lado de
+   «← Volver», y se leía como un elemento descolocado. */
 t(/\.fila-entre:has\(> \.select-juego-host\)/.test(css),
   'la cabecera reconoce el bloque del select');
 const vertical = css.slice(css.indexOf('@media (max-aspect-ratio: 1/1)'));
-t(/@media \(max-aspect-ratio: 1\/1\)[\s\S]*?\.fila-entre:has\(> \.select-juego-host\) > \.select-juego-host\s*\{[^}]*flex:\s*0 0 100%/.test(vertical),
-  'en vertical el bloque baja a su propia fila, con todo el ancho');
+const reglaHero = vertical.match(/\.fila-entre:has\(> \.select-juego-host\) > \.select-juego-host\s*\{([^}]*)\}/);
+t(!!reglaHero, 'en vertical el bloque del select tiene su propia regla');
+const cuerpoHero = reglaHero ? reglaHero[1] : '';
+t(!/flex:\s*0 0 100%/.test(cuerpoHero),
+  'en vertical el bloque NO baja a un renglon propio: se queda en la cabecera');
+t(/flex:\s*1 1 auto/.test(cuerpoHero),
+  'y se deja encoger: es lo que permite al ajuste bajar la letra');
+t(/min-width:\s*0/.test(cuerpoHero),
+  'con min-width 0: sin eso la caja nunca baja de su ancho de contenido');
+t(/\.fila-entre:has\(> \.select-juego-host\)\s*\{[^}]*flex-wrap:\s*nowrap/.test(vertical),
+  'la fila no parte en vertical: el bloque no se va a un renglon aparte');
+t(/\.select-juego-host \.rotulo\s*\{[^}]*white-space:\s*nowrap/.test(css),
+  'el rotulo no parte en dos: sin nowrap el ajuste mira el alto y no ve el ancho');
 t(/\.select-juego-host \.juego-host-select\s*\{[^}]*max-width:\s*100%/.test(css),
   'el select nunca es mas ancho que su caja');
 

@@ -287,6 +287,33 @@ export function contarRenglones(el) {
 /** Ancho del texto de `el`, medido con Range y no con la caja. */
 export function anchoTexto(el) {
   if (!el || typeof document === 'undefined') return 0;
+  /* UN <SELECT> SE MIDE DE OTRA MANERA, Y SIN ESTO EL AJUSTE NO VE NADA.
+   *
+   * Sus <option> no se pintan dentro de la caja: `Range` devuelve cero
+   * rectángulos, así que esto daba 0. Con `anchoTexto` en cero y
+   * `scrollWidth` igual a `clientWidth` (el navegador recorta la opción sin
+   * desbordar), el ajustador declaraba «cabe» a cualquier tamaño y el recorte
+   * lo hacía el navegador en silencio.
+   *
+   * Medido en el Hero del panel del presentador, 390x844: el nombre del juego
+   * salía como «Completar el v…» con la letra intacta a 16 pt.
+   *
+   * Se mide el texto de la opción elegida con el MISMO tipo de letra, sobre un
+   * lienzo. Es exacto porque estos select no dibujan flecha nativa
+   * (`appearance: none`): la flecha del proyecto va en el envoltorio, fuera
+   * del select, y no se come ancho del texto. */
+  if (el.tagName === 'SELECT') {
+    const op = el.options && el.options[el.selectedIndex];
+    const texto = op ? op.textContent : '';
+    if (!texto) return 0;
+    const cs = typeof getComputedStyle === 'function' ? getComputedStyle(el) : null;
+    if (!cs || typeof document.createElement !== 'function') return 0;
+    const lienzo = (anchoTexto.lienzo ||= document.createElement('canvas'));
+    const ctx = lienzo.getContext ? lienzo.getContext('2d') : null;
+    if (!ctx) return 0;
+    ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    return ctx.measureText(texto).width;
+  }
   const r = document.createRange();
   r.selectNodeContents(el);
   const cajas = [...r.getClientRects()].filter(c => c.width > 0);
@@ -713,8 +740,13 @@ export const ROLES = [
      completo. Acostado también cabe. El `nowrap` del CSS es lo que permite que
      el ajuste mida el ancho real en vez de mirar la altura. */
   { sel: '.rotulo-juego .nombre-juego', categoria: 'contenido', renglones: 1 },
-  { sel: '.select-juego-host .rotulo', categoria: 'contenido', renglones: 1 },
-  { sel: '.select-juego-host .juego-host-select', categoria: 'contenido', renglones: 1 },
+  /* EL HÉROE DEL PANEL VA COMO UN SOLO GRUPO: rótulo y valor al mismo tamaño.
+     Estaban en dos roles, y el ajuste los trataba por separado: el rótulo se
+     quedaba en 16 pt y el nombre del juego bajaba a 11 pt para caber, así que
+     la etiqueta mandaba sobre su propio valor. Un texto con varias piezas se
+     ajusta como grupo, no pieza por pieza. */
+  { sel: '.select-juego-host .rotulo, .select-juego-host .juego-host-select',
+    categoria: 'contenido', renglones: 1 },
 
   { sel: '.modal [data-accion="alternar-modo-ocultar"], ' +
          '.modal [data-accion="ayuda-ocultar"]',
