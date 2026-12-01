@@ -16,7 +16,7 @@ const t = (c, m) => { if (c) { ok++; console.log('  ok   ' + m); } else { fail++
 
 console.log('=== acceso: que vistas piden clave ===');
 
-t(requiereClave('host'), 'host (panel del presentador) pide clave');
+t(!requiereClave('host'), 'host (panel del presentador) NO pide clave: se pide al crear la sala');
 t(requiereClave('config'), 'config (configuracion del proyecto) pide clave');
 
 console.log('\n=== acceso: que vistas NO piden clave ===');
@@ -28,9 +28,9 @@ t(!requiereClave('play'), 'play NO pide clave: el participante ya esta jugando')
 
 console.log('\n=== acceso: sin clave no se entra ===');
 
-t(!puedeEntrar('host', null), 'sin clave NO se entra al panel');
+t(puedeEntrar('host', null), 'sin clave SI se entra al panel: la llave se pide al crear la sala');
 t(!puedeEntrar('config', null), 'sin clave NO se entra a configuracion');
-t(!puedeEntrar('host', ''), 'clave vacia tampoco: cuenta como no tener');
+t(puedeEntrar('host', ''), 'el panel se abre tambien sin clave en la sesion');
 t(puedeEntrar('host', '4321'), 'con clave SI se entra al panel');
 t(puedeEntrar('config', '4321'), 'con clave SI se entra a configuracion');
 
@@ -48,8 +48,8 @@ t(puedeEntrar('config', null, { hayClaveConfigurada: false }),
   'sin clave configurada, config SI se abre: es donde se crea la primera');
 t(!puedeEntrar('config', null, { hayClaveConfigurada: true }),
   'con clave configurada, config vuelve a pedir la clave');
-t(!puedeEntrar('host', null, { hayClaveConfigurada: false }),
-  'la excepcion es SOLO de config: host sigue cerrado aunque no haya clave');
+t(puedeEntrar('host', null, { hayClaveConfigurada: false }),
+  'el panel se abre con o sin clave configurada: la llave se pide al crear la sala');
 t(!puedeEntrar('config', '', { hayClaveConfigurada: true }),
   'clave vacia no abre config cuando ya hay clave puesta');
 t(puedeEntrar('config', '4321', { hayClaveConfigurada: true }),
@@ -69,15 +69,16 @@ console.log('\n=== acceso: entradas raras ===');
 
 t(!requiereClave(undefined), 'sin vista NO pide clave (no revienta)');
 t(!requiereClave(null), 'vista nula NO pide clave (no revienta)');
-t(requiereClave('  HOST  '), 'acepta mayusculas y espacios: HOST pide clave');
+t(!requiereClave('  HOST  '), 'acepta mayusculas y espacios: HOST tampoco pide clave');
+t(requiereClave('  CONFIG  '), 'pero CONFIG si: la normalizacion sigue viva');
 t(!requiereClave('hostal'), 'hostal NO es host: no confunde por prefijo');
 
 console.log('\n=== acceso: el contrato de la lista ===');
 
 t(Array.isArray(VISTAS_CON_CLAVE), 'VISTAS_CON_CLAVE es una lista');
-t(VISTAS_CON_CLAVE.length === 2, 'son exactamente dos: host y config');
-t(VISTAS_CON_CLAVE.includes('host') && VISTAS_CON_CLAVE.includes('config'),
-  'y son host y config, no otras');
+t(VISTAS_CON_CLAVE.length === 1, 'es exactamente una: config');
+t(VISTAS_CON_CLAVE.includes('config') && !VISTAS_CON_CLAVE.includes('host'),
+  'y es config, no el panel del presentador: el panel no pide clave');
 
 /* ------------------------------------------------------------------ */
 /* La puerta como calculo puro: COMPORTAMIENTO, no texto del fuente.   */
@@ -93,41 +94,53 @@ t(resolverPuerta({ ...MENU, vista: 'join' }).permite === true,
 t(resolverPuerta({ ...MENU, vista: 'tv' }).permite === true,
   'el televisor no pide clave');
 
-// host y config piden clave cuando no hay ninguna verificada
-const r1 = resolverPuerta({ ...MENU, vista: 'host' });
-t(r1.permite === false, 'host no se abre sin clave verificada');
+/* EL PANEL DEL PRESENTADOR NO PIDE CLAVE.
+   La regla del proyecto (corregida el 2026-11-30): la clave maestra se pide
+   al CREAR LA SALA, no al entrar al panel. El presentador tiene que poder
+   abrir el panel y ver el juego y los temas antes de que se le pida la
+   llave. */
+const rHost = resolverPuerta({ ...MENU, vista: 'host' });
+t(rHost.permite === true, 'host se abre SIN clave verificada');
+t(rHost.vista === 'host', 'y se queda en el panel, no baja al menu');
+t(!rHost.modal, 'y NO abre ningun modal de clave');
+
+// config sigue pidiendo la suya: ahi se cambia la llave y se administra el
+// proyecto.
+const r1 = resolverPuerta({ ...MENU, vista: 'config' });
+t(r1.permite === false, 'config no se abre sin clave verificada');
 t(r1.vista === 'menu', 'y baja al menu en vez de dejar la pantalla en blanco');
 t(r1.modal && r1.modal.tipo === 'clave' && r1.modal.para === 'acceso',
   'y abre el modal de la puerta');
-t(r1.vistaPendiente === 'host', 'y recuerda a donde se queria ir');
+t(r1.vistaPendiente === 'config', 'y recuerda a donde se queria ir');
 
 // Con la clave ya verificada, pasa.
-t(resolverPuerta({ ...MENU, vista: 'host', adminClave: '4321' }).permite === true,
-  'con la clave verificada, host se abre');
+t(resolverPuerta({ ...MENU, vista: 'config', adminClave: '4321' }).permite === true,
+  'con la clave verificada, config se abre');
 
 /* LA REGRESION QUE ENCONTRO LA REVISION (R3-001).
    El guardia limpiaba el error en CADA render, asi que el mensaje de clave
    incorrecta se borraba antes de verse. */
 const conError = { tipo: 'clave', para: 'acceso', error: 'Clave incorrecta' };
-const r2 = resolverPuerta({ ...MENU, vista: 'host', modal: conError });
+const r2 = resolverPuerta({ ...MENU, vista: 'config', modal: conError });
 t(r2.modal === conError, 'el modal abierto NO se reemplaza: conserva su error');
 t(r2.modal.error === 'Clave incorrecta', 'y el mensaje de clave incorrecta sigue visible');
 t(r2.abreModal === false, 'y no se vuelve a abrir, para no borrar lo escrito');
 
 /* R3-003: una instalacion nueva sin clave. Config se abre para crear la
-   primera; host no, porque crear salas exige estar acreditado. */
+   primera; el panel se abre siempre, porque la llave se pide al crear la
+   sala. */
 const sinClave = { ...MENU, claveConfigurada: false };
 t(resolverPuerta({ ...sinClave, vista: 'config' }).permite === true,
   'sin clave configurada, configuraciones se abre: es donde se crea la primera');
-t(resolverPuerta({ ...sinClave, vista: 'host' }).permite === false,
-  'pero host sigue cerrado aunque no haya clave');
+t(resolverPuerta({ ...sinClave, vista: 'host' }).permite === true,
+  'y el panel del presentador tambien se abre');
 
-// Mientras no se sepa, se pide: el lado seguro.
-t(resolverPuerta({ ...MENU, vista: 'host', claveConfigurada: null }).permite === false,
-  'con el estado sin saber, se pide clave');
+// Mientras no se sepa si hay clave, config se pide: el lado seguro.
+t(resolverPuerta({ ...MENU, vista: 'config', claveConfigurada: null }).permite === false,
+  'con el estado sin saber, configuraciones pide clave');
 
 // Sin servidor no hay clave que comprobar.
-t(resolverPuerta({ ...MENU, vista: 'host', hayNube: false }).permite === true,
+t(resolverPuerta({ ...MENU, vista: 'config', hayNube: false }).permite === true,
   'sin nube la puerta no se aplica: el modo local conserva su panel');
 
 console.log(`\nRESULTADO: ${ok} correctas, ${fail} fallas`);

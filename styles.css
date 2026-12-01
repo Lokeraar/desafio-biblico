@@ -3366,6 +3366,10 @@ body.tv .opciones { grid-template-columns: 1fr; }
   padding: .2rem .4rem;
   cursor: pointer;
   white-space: nowrap;
+  /* Nunca mas ancho que la caja que lo contiene: el nombre del juego mas
+     largo («Completar el versiculo») tiene que caber sin empujar la
+     cabecera. */
+  max-width: 100%;
 }
 .select-juego-host .juego-host-select:focus {
   outline: 2px solid var(--tu-300);
@@ -3382,18 +3386,21 @@ body.tv .opciones { grid-template-columns: 1fr; }
    donde tiene los 358 px enteros. Acostado sobran 578 px y las tres siguen en
    la misma fila. Es el mismo criterio que muestra el canvas (03-sala-espera). */
 @media (max-aspect-ratio: 1/1) {
-  .fila-entre:has(> .rotulo-juego) {
+  .fila-entre:has(> .rotulo-juego),
+  .fila-entre:has(> .select-juego-host) {
     flex-wrap: wrap;
     row-gap: .35rem;
   }
-  .fila-entre:has(> .rotulo-juego) > .rotulo-juego {
+  .fila-entre:has(> .rotulo-juego) > .rotulo-juego,
+  .fila-entre:has(> .select-juego-host) > .select-juego-host {
     flex: 0 0 100%;
     margin-left: 0;
     align-items: flex-end;
     text-align: right;
   }
   /* «En línea» es una etiqueta de estado, no una frase: tampoco parte. */
-  .fila-entre:has(> .rotulo-juego) > .fila.chico {
+  .fila-entre:has(> .rotulo-juego) > .fila.chico,
+  .fila-entre:has(> .select-juego-host) > .fila.chico {
     white-space: nowrap;
     flex: 0 0 auto;
   }

@@ -3,16 +3,13 @@
    ---------------------------------------------------------------------
    QUÉ PANTALLAS NO SE ABREN SIN LA CLAVE MAESTRA.
 
-   REGLA DEL PROYECTO: se puede solicitar la clave y solo se entra si es correcta
-   y que la informacion se muestre despues de la autenticacion. todo lo
-   relacionado al proyecto, osea menu de crear salas, panel del presentador y
-   configuracion del proyecto y presentacion, deberian estar ocultos antes de
-   la autenticacion».
+   REGLA DEL PROYECTO (corregida el 2026-11-30): la clave maestra se pide al
+   CREAR LA SALA, no al entrar al panel del presentador. Antes se pedia al
+   entrar a «Soy presentador», y el presentador no podia ver el panel —ni el
+   juego, ni los temas, ni quantas preguntas— hasta acertar la llave.
 
-   Antes la clave se pedia TARDE: al crear la sala, al abrir los temas, al
-   cambiar el lema. Cada puerta pedia su llave por separado, y la pantalla del
-   presentador se dibujaba entera —con sus temas, sus preguntas y el boton de
-   crear sala— antes de que nadie se hubiera acreditado.
+   La CONFIGURACION del proyecto si queda detrás de la clave: ahi se cambia
+   la llave, se administran los temas y se manages la marca.
 
    La decision no toca nada: dice que vista necesita clave. Asi se puede probar
    sin navegador, igual que `liberar.js` y `crear-sala.js`.
@@ -21,14 +18,19 @@
 /**
  * Vistas que NO se abren sin la clave maestra.
  *
- * - `host`   el panel del presentador: crea salas y conduce partidas.
  * - `config` la configuracion del proyecto: clave maestra, temas, marca.
+ *
+ * `host` NO está en la lista. La clave se pide al CREAR LA SALA, no al entrar
+ * al panel: el presentador tiene que poder abrir el panel, ver de qué juego
+ * se trata y cargar los temas (`topic_list` es publico, no pide clave) antes
+ * de que se le pida la llave. La llave se pide en el boton «Crear sala», que
+ * es donde de verdad se protege el trabajo.
  *
  * `menu`, `join` y `tv` quedan abiertas a proposito: el jugador entra con un
  * codigo y el televisor solo mira. Pedirles la clave a ellos seria cerrar la
  * puerta a quien viene a jugar.
  */
-export const VISTAS_CON_CLAVE = ['host', 'config'];
+export const VISTAS_CON_CLAVE = ['config'];
 
 /**
  * ¿Esta vista necesita la clave maestra antes de entrar?

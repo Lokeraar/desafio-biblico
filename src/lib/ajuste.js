@@ -375,7 +375,16 @@ export function cabe({ renglones, desborda }, capacidad) {
  */
 const EN_LINEA = new Set([
   'B', 'I', 'EM', 'STRONG', 'SPAN', 'BR', 'SMALL', 'SUP', 'SUB',
-  'MARK', 'U', 'CODE', 'TIME', 'ABBR', 'S', 'Q', 'CITE', 'KBD'
+  'MARK', 'U', 'CODE', 'TIME', 'ABBR', 'S', 'Q', 'CITE', 'KBD',
+  /* OPTION: el texto de un <select>.
+     Sin esto, un select se descarta como «caja de texto» (su unico hijo es
+     un OPTION, que no estaba en la lista) y el rol que declara su capacidad
+     de ajuste NO HACE NADA: el texto del desplegable se queda al tamano de
+     la hoja y puede no caber en una linea.
+
+     Un select no puede partir su texto (es nativo), asi que medirlo y
+     encogerlo es la unica forma de que quepa en un renglon. */
+  'OPTION'
 ]);
 
 export function esCajaDeTexto(el) {
