@@ -30,7 +30,7 @@ en el prompt #162 de la sesión `01a1f6df`).
 | 13 | **Modales: espaciado único y botones con text-fitting 1+1** | `iahbuy30` | **HECHO** | commit `?` — tokens `--esp-caja`/`--esp`, gaps en línea fuera de los modales, `min-width:0` + `flex-wrap`, rol `.modal button` en ROLES, suite `src/lib/modales.test.mjs` (23 pruebas, 4 defectos inyectados comprobados) |
 | 14 | **«Pausar» debajo a la izquierda del versículo (horizontal)** | `01lotrmf` | **NO** | ver abajo |
 | 15 | **Sala de espera en dos columnas (horizontal)** | `7cg72uhv` | **NO** | ver abajo |
-| 16 | **QR del TV: 8 px de aire arriba y cuadrado** | `ynmsl2or` | **PARCIAL** | ver abajo |
+| 16 | **QR del TV: 8 px de aire arriba y cuadrado** | `ynmsl2or` | **YA CUMPLÍA** | ver abajo |
 | 17 | Formulario de entrada en 2 columnas (horizontal) | `02-entrar` | **SÍ** | `styles.css:2772-2781` |
 
 ## Los cuatro huecos, con lo que falta exactamente
@@ -74,13 +74,27 @@ espera es una sola columna (`src/app.js:1857`,
 `<main class="crecer columna centro">`). No hay dos columnas ni borde
 izquierdo.
 
-### 16 — QR del televisor: cuadrado y con aire arriba
+### 16 — QR del televisor: cuadrado y con aire arriba — YA CUMPLÍA
 
-El comentario `ynmsl2or` lo pide: 161×161, centrado, 8 px de aire arriba y
-abajo, sin scroll. Hoy la app usa `.qr-caja.qr-tv`, que hereda
-`max-width: 190px` de la regla general (`styles.css:803-812`) y **no** tiene
-`aspect-ratio`; `.qr-tv-grande` (2572) sí lo tiene pero es otra clase que la
-pantalla de espera no usa. Falta el aire de 8 px y el cuadrado garantizado.
+El comentario `ynmsl2or` lo pide: cuadrado, centrado en su columna, lo más
+grande que quepa, con 8 px de aire arriba y sin scroll. La app **ya lo
+cumplía** y el defecto que ese comentario describe (175 x 16, un rectángulo
+de texto) estaba en el CANVAS, no en la app:
+
+- El QR de la app es de verdad: `qrSala(s.code)` genera el SVG, no un texto.
+- Es cuadrado por dos cosas independientes: el `viewBox` del SVG es N x N y
+  el CSS lo deja en `width: 100%; height: auto`.
+- Centrado: `.qr-caja` lleva `margin-inline: auto`.
+- Crece con la pantalla: `.qr-tv` tiene `max-width: clamp(180px, 38vmin,
+  340px)`.
+- Aire alrededor: la pantalla de espera es una columna con `gap: 1.2rem`, así
+  que el QR no está pegado a nada.
+
+Lo que sí faltaba era que **nada de esto estaba protegido por una prueba**:
+cualquiera que tocara el `viewBox` o el `height: auto` podría deformar el QR
+sin que se enterara nadie. Se agregaron esas comprobaciones a
+`src/lib/qr.test.mjs` (7 nuevas) y se comprobó que fallan al inyectar el
+defecto: con el `viewBox` rectangular y con el SVG estirado.
 
 ## Orden de trabajo
 

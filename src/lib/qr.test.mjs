@@ -12,6 +12,7 @@
    ===================================================================== */
 import { crearQR, qrSVG } from './qr.js';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const jsQR = require('../../tests/jsQR.js');
@@ -94,6 +95,37 @@ t(svg.startsWith('<svg'), 'es un SVG');
 t(svg.includes('viewBox'), 'tiene viewBox (escala sin pérdida)');
 t(svg.includes('<path'), 'dibuja los módulos en un solo path');
 t(!svg.includes('undefined'), 'sin undefined en la salida');
+
+/* EL QR ES CUADRADO, Y ESO LO SOSTIENE EL CSS.
+   Artboard `design/completo/04-ronda.html`, comentario `ynmsl2or`: «El Qr
+   debe estar alineado al centro de su columna ... debe conservar su forma
+   cuadrada, no volverse rectángulo».
+
+   El defecto que ese comentario describe (175 x 16, un rectángulo de texto)
+   estaba en el CANVAS, no en la app. En la app el QR es de verdad, y su
+   forma cuadrada la garantizan DOS cosas:
+     1. el `viewBox` del SVG es N x N (una matriz de módulos cuadrada), y
+     2. el CSS lo deja a `width: 100%; height: auto`, que respeta la
+        proporcion intrinseca.
+   Si cualquiera de las dos se pierde, el QR se vuelve ovalado o
+   rectangular: por eso se comprueban las dos.
+
+   La comprobacion del CSS es de lectura: si la regla deja de estar, el QR
+   del televisor puede deformarse. */
+const vb = svg.match(/viewBox="0 0 (\d+) (\d+)"/);
+t(!!vb, 'el viewBox declara las dos medidas');
+t(vb && vb[1] === vb[2], 'el viewBox es cuadrado: el QR no puede salir ovalado');
+const w = svg.match(/width="(\d+)" height="(\d+)"/);
+t(!!w, 'el SVG declara width y height');
+t(w && w[1] === w[2], 'y son iguales: el tamano por defecto tambien es cuadrado');
+
+const css = readFileSync(new URL('../../styles.css', import.meta.url), 'utf8');
+t(/\.qr-caja svg\s*\{[^}]*width:\s*100%/.test(css),
+  'el CSS deja el SVG al ancho de su caja');
+t(/\.qr-caja svg\s*\{[^}]*height:\s*auto/.test(css),
+  'y con la altura automatica, que respeta la proporcion cuadrada');
+t(/\.qr-tv\s*\{[^}]*max-width/.test(css),
+  'el QR del televisor tiene un tope de ancho, para que crezca con la pantalla');
 
 console.log('\n=== Límites y errores ===');
 let lanzo = false;
