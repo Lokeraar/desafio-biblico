@@ -172,7 +172,12 @@ t(/max-width:\s*min\(260px, calc\(100vw - 2rem\)\)/.test(reglaGlobo),
   'el globo nunca es más ancho que la pantalla');
 
 /* Ejecuta la app real por sus eventos. No hay red ni almacenamiento real. */
-const pantalla = { innerHTML: '' };
+let pintadas = 0;
+const pantalla = {
+  html: '',
+  get innerHTML() { return this.html; },
+  set innerHTML(html) { pintadas++; this.html = html; }
+};
 const eventos = {};
 const escuchar = (tipo, fn) => { (eventos[tipo] ??= []).push(fn); };
 const emitir = async (tipo, ev = {}) => {
@@ -188,19 +193,90 @@ let leerEstadoClave = async () => ({ estado: { configurada: true } });
 let leerTemas = async () => ({ temas: [{ id: 'tema', name: 'Tema', questions: 20 }] });
 let leerPreguntas, responderCambio, mostrarCeremonia;
 const cierresConfig = [];
+let marcaServidor = {};
+let leerMarca = async () => ({ marca: marcaServidor });
+let lecturasMarca = 0;
+let lecturasLigeras = 0;
+let leerTema = async () => ({ error: 'Could not find the function public.branding_get_tema_visual without parameters in the schema cache' });
+const conexiones = { host: 0, cliente: 0, tv: 0, cerrar: 0 };
+let estadoHost, estadoJugador, estadoTV;
+const escriturasVisuales = [];
+const escriturasPortada = [];
+let selectorPortada;
+const estilosRaiz = new Map();
+const reglasCSS = css.replace(/\/\*[\s\S]*?\*\//g, '');
+const tonoConsumido = (selector, propiedad) => {
+  const inicio = reglasCSS.indexOf(selector + ' {');
+  if (inicio < 0) return;
+  const regla = reglasCSS.slice(inicio, reglasCSS.indexOf('}', inicio));
+  const prefijo = propiedad === 'box-shadow' ? '0 0 0 3px ' : '';
+  const tono = regla.match(new RegExp(`\\n\\s*${propiedad}: ${prefijo}rgba\\(var\\(--tono-medio, ([^)]+)\\), ([^)]+)\\);`));
+  return tono && `rgba(${estilosRaiz.get('--tono-medio') ?? tono[1]}, ${tono[2]})`;
+};
+const tintes = rgb => tonoConsumido('.juego-card .icono', 'background') === `rgba(${rgb}, .16)`
+  && tonoConsumido('input:focus, textarea:focus, select:focus', 'box-shadow') === `rgba(${rgb}, .22)`;
+let temaRaiz;
+let responderTema;
+const muestrasPortada = [];
+let recargas = 0;
+const historial = [];
+let indiceHistorial;
+const moverHistorial = async (key, cancelable = true) => {
+  const indice = historial.findIndex(e => e.key === key);
+  if (indice < 0) return;
+  const destino = historial[indice];
+  let cancelada = false;
+  await emitir('navigate', {
+    navigationType: 'traverse', cancelable,
+    destination: { key, sameDocument: true, url: location.origin + '/' + destino.hash },
+    preventDefault() { if (cancelable) cancelada = true; }
+  });
+  if (cancelada) return;
+  const oldURL = location.origin + '/' + location.hash;
+  indiceHistorial = indice;
+  location.hash = destino.hash;
+  await emitir('popstate');
+  if (oldURL !== location.origin + '/' + location.hash) {
+    await emitir('hashchange', { oldURL, newURL: location.origin + '/' + location.hash });
+  }
+};
 const campos = { nombre: { value: 'Jugadora' }, codigo: { value: 'B73WS' } };
 const estado = { status: 'lobby', players: [], gameSlug: 'seleccion-simple', code: 'B73WS' };
 Object.assign(globalThis, {
   window: { addEventListener: escuchar }, addEventListener: escuchar,
+  removeEventListener: (tipo, fn) => { eventos[tipo] = (eventos[tipo] ?? []).filter(f => f !== fn); },
+  navigation: { addEventListener: escuchar, traverseTo: clave => ({ finished: moverHistorial(clave) }) },
+  history: { back: () => moverHistorial(historial[indiceHistorial - 1]?.key) },
   document: {
+    hidden: false,
+    documentElement: {
+      dataset: new Proxy({}, { set(obj, k, v) { if (k === 'temaVisual') temaRaiz = v; obj[k] = v; return true; } }),
+      style: { setProperty: (k, v) => estilosRaiz.set(k, v), removeProperty: k => estilosRaiz.delete(k) }
+    },
     getElementById: id => campos[id] ?? pantalla, querySelector: () => null,
-    createElement: () => ({ style: {}, addEventListener() {}, click() {} }),
+    createElement: etiqueta => etiqueta === 'canvas' ? { getContext() {
+      let imagen;
+      return {
+        drawImage(i) { imagen = i; },
+        getImageData() { return { data: Uint8ClampedArray.from(imagen.pixel) }; }
+      };
+    } } : etiqueta === 'input' ? (selectorPortada = {
+      style: {}, addEventListener(tipo, fn) { this[tipo] = fn; }, click() {}, remove() {}
+    }) : ({ style: {}, addEventListener() {}, click() {} }),
     addEventListener: escuchar, body: { classList: { toggle() {} }, appendChild() {} }
   },
-  location: { hash: '#/host', origin: 'https://ejemplo.invalid', pathname: '/' },
+  location: { hash: '#/host', origin: 'https://ejemplo.invalid', pathname: '/', reload: () => { recargas++; } },
   localStorage: {
     getItem: k => almacen.get(k) ?? null, setItem: (k, v) => almacen.set(k, v),
     removeItem: k => almacen.delete(k)
+  },
+  Image: class {
+    set src(valor) { this.fuente = valor; muestrasPortada.push(this); }
+    resolver(pixel) {
+      this.naturalWidth = this.naturalHeight = 1;
+      this.pixel = pixel;
+      this.onload();
+    }
   },
   confirm: () => true,
   prompt: () => 'Nuevo nombre',
@@ -216,21 +292,41 @@ Object.assign(globalThis, {
       crearTema: () => new Promise(r => { responderCambio = r; }),
       renombrarTema: () => new Promise(r => { responderCambio = r; }),
       borrarTema: () => new Promise(r => { responderCambio = r; }),
-      marca: async () => ({ marca: {} }),
+      marca: () => { lecturasMarca++; return leerMarca(); },
+      leerTemaVisual: () => { lecturasLigeras++; return leerTema(); },
+      cambiarPortada: async (clave, data) => {
+        escriturasPortada.push([clave, data]);
+        return { marca: { ok: true, bytes: 4 } };
+      },
+      cambiarTemaVisual: (clave, modo) => {
+        escriturasVisuales.push([clave, modo]);
+        return new Promise(r => { responderTema = r; });
+      },
       salasAbiertas: async () => ({ salas: [{ code: 'B73WS', jugadores: 1 }] }),
       cerrarSalaPorCodigo: async (clave, codigo) => { cierresConfig.push([clave, codigo]); return {}; },
       cerrarTodasLasSalas: async clave => { cierresConfig.push([clave]); return { resultado: { cerradas: 1 } }; },
       comprobarClave: () => { llamadas.comprobar++; return new Promise(r => { validar = r; }); }
     },
     crearClienteNube: ({ onEstado }) => {
+      conexiones.cliente++;
+      estadoJugador = onEstado;
       mostrarCeremonia = () => onEstado({ ...estado, status: 'ceremony' });
       return {
-        nube: true, cerrar() {},
+        nube: true, cerrar() { conexiones.cerrar++; },
         unirse: async () => ({ player_id: 'p', code: 'B73WS', player_token: 'tp', room_id: 'otra-sala' })
       };
     },
-    crearHostNube: ({ onEstado }) => ({
-      nube: true, code: () => 'B73WS', roomId: () => 'sala', destruir() {},
+    resolverSala: async () => ({ roomId: 'sala' }),
+    mirarSala: (id, { onEstado }) => {
+      conexiones.tv++;
+      estadoTV = onEstado;
+      return { primero: Promise.resolve(), ultimoError: () => null, parar: () => { conexiones.cerrar++; } };
+    },
+    crearHostNube: ({ onEstado }) => {
+      conexiones.host++;
+      estadoHost = onEstado;
+      return {
+      nube: true, code: () => 'B73WS', roomId: () => 'sala', destruir() { conexiones.cerrar++; },
       reabrir: async () => {
         llamadas.reabrir++;
         if (falloRecuperacion) return { error: falloRecuperacion };
@@ -244,7 +340,8 @@ Object.assign(globalThis, {
       },
       reanudar: async () => { llamadas.reanudar++; },
       cerrarSala: async () => { llamadas.cerrar++; }
-    })
+      };
+    }
   }
 });
 const dobles = registerHooks({ resolve(specifier, context, next) {
@@ -252,8 +349,8 @@ const dobles = registerHooks({ resolve(specifier, context, next) {
     url: 'data:text/javascript,export const hayNube = true;', shortCircuit: true
   };
   if (specifier === './lib/cloud.js') return {
-    url: 'data:text/javascript,export const {admin,crearHostNube,crearClienteNube}=globalThis.respaldoPrueba;'
-      + 'export const rpc=null,resolverSala=null,mirarSala=null;', shortCircuit: true
+    url: 'data:text/javascript,export const {admin,crearHostNube,crearClienteNube,resolverSala,mirarSala}=globalThis.respaldoPrueba;'
+      + 'export const rpc=null;', shortCircuit: true
   };
   return next(specifier, context);
 } });
@@ -280,6 +377,8 @@ try {
     await pendiente;
   };
   const salaIntacta = () => almacen.get(claveHost) === guardada && llamadas.cerrar === 0;
+  t(lecturasMarca === 1 && (temaRaiz ?? 'original') === 'original',
+    'la entrada directa al presentador lee la marca; el backend anterior conserva Original');
   t(modal() === 'acceso' && llamadas.reabrir === 0 && !pantalla.innerHTML.includes('B73WS'),
     'recargar #/host no inicia la recuperación ni muestra los controles sin validar');
   const cancelada = modal() === 'acceso' ? enviar() : null;
@@ -387,6 +486,286 @@ try {
       `${abrir}: solo se manda una vez y con la clave de la acción`);
   }
 
+  // Los eventos reales no esperan la lectura pública, ni cargar una imagen
+  // termina el cálculo en el mismo turno. Drenamos las promesas ya resueltas
+  // sin avanzar los relojes falsos ni resolver imágenes todavía pendientes.
+  const drenarTareas = () => new Promise(r => setImmediate(r));
+  const seleccionado = modo => new RegExp(`data-modo="${modo}"[^>]*aria-pressed="true"`).test(pantalla.innerHTML);
+  await hash('menu');
+  await drenarTareas();
+  const antesConfigVisual = lecturasLigeras;
+  const completasAntesConfig = lecturasMarca;
+  marcaServidor = { tema_visual: 'bosque' };
+  const leerTemaAnterior = leerTema;
+  leerTema = async () => ({ marca: { tema_visual: marcaServidor.tema_visual, portada_revision: null } });
+  await hash('config');
+  if (modal() === 'acceso') await resolver(null);
+  await drenarTareas();
+  leerTema = leerTemaAnterior;
+  t(lecturasLigeras === antesConfigVisual + 1 && lecturasMarca === completasAntesConfig
+    && temaRaiz === 'bosque' && seleccionado('bosque')
+    && pantalla.innerHTML.includes('Temas visuales') && pantalla.innerHTML.includes('Adaptar a la portada'),
+    'abrir Config vuelve a leer y muestra las opciones y la selección realmente confirmada');
+  t(tintes('114, 198, 152'), 'Bosque tiñe el fondo del icono y la sombra de foco con su propio acento');
+  const decidir = () => pantalla.innerHTML.includes('Confirmar cambios') && pantalla.innerHTML.includes('Descartar cambios');
+  const configVisible = () => pantalla.innerHTML.includes('<h1>⚙️ Configuraciones</h1>');
+  const menuConfig = () => emitir('click', { target: { closest: sel => sel === '[data-ir]' ? { dataset: { ir: 'menu' } } : null } });
+  const avisoNativo = async () => {
+    const ev = { preventDefault() { this.cancelado = true; } };
+    await emitir('beforeunload', ev);
+    return Boolean(ev.cancelado);
+  };
+  const comprobacionesTema = llamadas.comprobar;
+  const guardadoLocal = JSON.stringify([...almacen]);
+  await clic('tema-visual', { modo: 'noche' });
+  t(!modal() && escriturasVisuales.length === 0 && seleccionado('noche') && temaRaiz === 'noche'
+    && pantalla.innerHTML.includes('Vista previa') && await avisoNativo() && llamadas.comprobar === comprobacionesTema
+    && JSON.stringify([...almacen]) === guardadoLocal,
+    'seleccionar pinta y marca la vista previa, sin escritura, segunda clave ni persistencia local');
+  await clic('tema-visual', { modo: 'bosque' });
+  t(seleccionado('bosque') && temaRaiz === 'bosque' && !await avisoNativo()
+    && !pantalla.innerHTML.includes('Vista previa') && escriturasVisuales.length === 0,
+    'volver al tema confirmado elimina el pendiente y el aviso nativo');
+  await clic('tema-visual', { modo: 'noche' });
+  await menuConfig();
+  t(decidir() && configVisible() && location.hash === '#/config' && escriturasVisuales.length === 0,
+    'Menú conserva Configuración y pide decidir antes de navegar');
+  const fallo = clic('confirmar-tema-visual');
+  if (escriturasVisuales.length) responderTema({ marca: { ok: true } });
+  await fallo;
+  t(decidir() && configVisible() && seleccionado('noche') && temaRaiz === 'noche' && await avisoNativo()
+    && pantalla.innerHTML.includes('No se pudo confirmar el tema visual') && location.hash === '#/config'
+    && escriturasVisuales.length === 1 && marcaServidor.tema_visual === 'bosque',
+    'una respuesta incompleta conserva el borrador y el destino, con error visible');
+  const lecturasEnConfig = lecturasMarca;
+  const lecturasPendientes = [];
+  leerMarca = () => new Promise(r => lecturasPendientes.push(r));
+  await emitir('visibilitychange');
+  await emitir('visibilitychange');
+  t(lecturasMarca === lecturasEnConfig + 1, 'volver a primer plano no duplica una lectura pendiente');
+  document.hidden = true;
+  await emitir('visibilitychange');
+  document.hidden = false;
+  await emitir('visibilitychange');
+  const guardadoVisual = clic('confirmar-tema-visual');
+  await clic('confirmar-tema-visual');
+  await clic('descartar-tema-visual');
+  t(decidir() && configVisible() && escriturasVisuales.length === 2 && await avisoNativo(),
+    'mientras confirma, ni un segundo toque ni descartar provocan otra salida o escritura');
+  if (escriturasVisuales.length === 2) {
+    marcaServidor = { tema_visual: 'noche' };
+    responderTema({ marca: { ok: true, tema_visual: 'noche' } });
+  }
+  await guardadoVisual;
+  // Si se vuelve a primer plano después del guardado, la petición anterior
+  // ya no sirve: se espera su cierre y se hace una sola lectura nueva.
+  await emitir('visibilitychange');
+  await emitir('visibilitychange');
+  lecturasPendientes.shift()?.({ marca: { tema_visual: 'bosque' } });
+  await Promise.resolve();
+  t(!modal() && location.hash === '#/menu' && temaRaiz === 'noche' && !await avisoNativo()
+    && llamadas.comprobar === comprobacionesTema
+    && JSON.stringify(escriturasVisuales) === JSON.stringify([['4321', 'noche'], ['4321', 'noche']]),
+    'confirmar usa solo la clave de la visita, continúa al destino y una lectura anterior no pisa lo confirmado');
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+  t(lecturasPendientes.length === 1 && lecturasMarca === lecturasEnConfig + 2,
+    'dos reanudaciones tras invalidar la lectura piden una sola lectura nueva al terminar la vieja');
+  lecturasPendientes.shift()?.({ marca: marcaServidor });
+  leerMarca = async () => ({ marca: marcaServidor });
+  await hash('menu');
+  t(temaRaiz === 'noche', 'el tema confirmado se aplica también fuera de Config');
+
+  marcaServidor = { tema_visual: 'portada' };
+  await emitir('visibilitychange');
+  await drenarTareas();
+  marcaServidor = { tema_visual: 'portada', portada: 'UklG' };
+  await emitir('visibilitychange');
+  await drenarTareas();
+  const [original, nueva] = muestrasPortada;
+  t(muestrasPortada.length === 2 && original?.fuente === 'public/img/portada.webp'
+    && nueva?.fuente === 'data:image/webp;base64,UklG' && temaRaiz === 'original'
+    && !estilosRaiz.has('--tono-medio') && tintes('46, 196, 212'),
+    'muestra primero el archivo incluido y después la portada confirmada, sin anticipar la paleta');
+  nueva?.resolver([0, 170, 230, 255]);
+  await drenarTareas();
+  const acento = estilosRaiz.get('--tu-300');
+  t(tintes('89, 200, 239'), 'Portada tiñe los mismos consumidores con el acento extraído de la imagen');
+  original?.resolver([250, 20, 0, 255]);
+  const antesDeReleerPortada = lecturasMarca;
+  await emitir('visibilitychange');
+  await drenarTareas();
+  t(temaRaiz === 'portada' && acento && estilosRaiz.get('--tu-300') === acento && muestrasPortada.length === 2
+    && lecturasMarca === antesDeReleerPortada + 1,
+    'el cálculo atrasado no pisa el nuevo y una lectura sin cambios no vuelve a muestrear');
+  marcaServidor = { tema_visual: 'original' };
+  const antesHistorial = lecturasMarca;
+  await emitir('pageshow', { persisted: true });
+  await drenarTareas();
+  t(temaRaiz === 'original' && estilosRaiz.size === 0 && lecturasMarca === antesHistorial + 1,
+    'al restaurar la página desde el historial se lee el regreso explícito a Original');
+  t(tintes('46, 196, 212'), 'Original recupera el turquesa de los consumidores y no conserva el de Portada');
+
+  const cambiarVisibilidad = async oculta => {
+    document.hidden = oculta;
+    await emitir('visibilitychange');
+  };
+  const reanudar = evento => evento === 'pageshow'
+    ? emitir('pageshow', { persisted: true }) : cambiarVisibilidad(false);
+  for (const eventosVuelta of [
+    ['visibilitychange'], ['pageshow'], ['pageshow', 'visibilitychange'], ['visibilitychange', 'pageshow']
+  ]) {
+    const caso = eventosVuelta.join(' + ');
+    marcaServidor = { tema_visual: 'noche' };
+    await cambiarVisibilidad(true);
+    await reanudar('visibilitychange');
+    await drenarTareas();
+    const antesDeOcultar = lecturasMarca;
+    const pendientes = [];
+    marcaServidor = { tema_visual: 'bosque' };
+    leerMarca = () => new Promise(resolver => pendientes.push({ resolver, marca: marcaServidor }));
+    await reanudar('visibilitychange');
+    if (eventosVuelta.includes('pageshow')) await emitir('pagehide', { persisted: true });
+    await cambiarVisibilidad(true);
+    marcaServidor = { tema_visual: 'terracota' };
+    if (eventosVuelta[0] === 'pageshow') document.hidden = false;
+    await reanudar(eventosVuelta[0]);
+    const anterior = pendientes.shift();
+    anterior?.resolver({ marca: anterior.marca });
+    await drenarTareas();
+    t(temaRaiz === 'noche' && pendientes.length === 1 && lecturasMarca === antesDeOcultar + 2,
+      `${caso}: descarta la marca previa a ocultarse y empieza una sola lectura nueva`);
+    const actual = pendientes.shift();
+    actual?.resolver({ marca: actual.marca });
+    leerMarca = async () => ({ marca: marcaServidor });
+    await drenarTareas();
+    if (eventosVuelta[1]) await reanudar(eventosVuelta[1]);
+    await drenarTareas();
+    t(temaRaiz === 'terracota' && lecturasMarca === antesDeOcultar + 2,
+      `${caso}: pinta la marca actual sin repetir la lectura aunque el segundo evento llegue después`);
+  }
+  await hash('menu');
+  const elegirPortada = async () => {
+    await clic('cambiar-portada');
+    await resolver(null, '5678');
+    selectorPortada.files = [new File(['RIFF'], 'portada.webp', { type: 'image/webp' })];
+    return { guardado: selectorPortada.change() };
+  };
+  const errorPortada = 'No se pudo confirmar la imagen guardada.';
+  const exitoPortada = 'Imagen cambiada con éxito.';
+  const procesando = () => pantalla.innerHTML.includes('Preparando la imagen…');
+  const portadaEnMenu = html => pantalla.innerHTML.includes(`data:image/webp;base64,${html}`);
+  const pendientesPortada = [];
+  leerMarca = () => new Promise(resolver => pendientesPortada.push(resolver));
+  const antesPortada = lecturasMarca;
+  const portadaGuardada = 'UklGRg==';
+  const { guardado } = await elegirPortada();
+  await drenarTareas();
+  t(procesando() && lecturasMarca === antesPortada + 1 && !portadaEnMenu(portadaGuardada)
+    && JSON.stringify(escriturasPortada) === JSON.stringify([['5678', portadaGuardada]]),
+    'el RPC de portada confirmado con la clave de la acción todavía necesita una lectura del servidor');
+  await cambiarVisibilidad(true);
+  marcaServidor = { tema_visual: 'original', portada: portadaGuardada };
+  pendientesPortada.shift()?.({ marca: marcaServidor });
+  await drenarTareas();
+  t(procesando() && !portadaEnMenu(portadaGuardada) && !pantalla.innerHTML.includes(errorPortada)
+    && !pantalla.innerHTML.includes(exitoPortada) && lecturasMarca === antesPortada + 1,
+    'si la primera confirmación termina en segundo plano, no pinta el resultado invalidado ni anuncia un fallo');
+  await cambiarVisibilidad(false);
+  await reanudar('visibilitychange');
+  await drenarTareas();
+  t(pendientesPortada.length === 1 && lecturasMarca === antesPortada + 2,
+    'regresar comparte una sola lectura nueva de la portada con la confirmación del guardado');
+  pendientesPortada.shift()?.({ marca: marcaServidor });
+  await guardado;
+  await drenarTareas();
+  t(!procesando() && portadaEnMenu(portadaGuardada) && pantalla.innerHTML.includes(exitoPortada)
+    && !pantalla.innerHTML.includes(errorPortada) && lecturasMarca === antesPortada + 2 && escriturasPortada.length === 1,
+    'solo la portada confirmada al regresar se muestra y anuncia como guardada');
+
+  const { guardado: fallido } = await elegirPortada();
+  await drenarTareas();
+  pendientesPortada.shift()?.({ error: 'sin_conexion' });
+  await fallido;
+  t(!procesando() && portadaEnMenu(portadaGuardada) && pantalla.innerHTML.includes(errorPortada)
+    && !pantalla.innerHTML.includes(exitoPortada) && lecturasMarca === antesPortada + 3,
+    'un fallo real de confirmación mantiene la portada anterior y muestra el error sin reintentar');
+  const [idAviso, relojAviso] = [...relojes].at(-1);
+  relojes.delete(idAviso);
+  relojAviso.fn();
+
+  const { guardado: cancelado } = await elegirPortada();
+  await drenarTareas();
+  await cambiarVisibilidad(true);
+  pendientesPortada.shift()?.({ marca: marcaServidor });
+  await drenarTareas();
+  await hash('join');
+  await cambiarVisibilidad(false);
+  await drenarTareas();
+  pendientesPortada.shift()?.({ marca: marcaServidor });
+  await cancelado;
+  t(location.hash === '#/join' && !procesando() && !pantalla.innerHTML.includes(errorPortada)
+    && !pantalla.innerHTML.includes(exitoPortada) && lecturasMarca === antesPortada + 5 && escriturasPortada.length === 3,
+    'salir de la vista anula el aviso de confirmación sin impedir la lectura pública al regresar');
+  leerMarca = async () => ({ marca: marcaServidor });
+  marcaServidor = {};
+  await hash('config');
+  if (modal() === 'acceso') await resolver(null);
+
+  const escriturasAntesDeDescartar = escriturasVisuales.length;
+  const volverAConfig = async () => { await hash('config'); if (modal() === 'acceso') await resolver(null); };
+  const prepararHistorial = () => {
+    historial.splice(0, historial.length, { key: 'menu', hash: '#/menu' },
+      { key: 'sala', hash: '#/join?c=B73WS' }, { key: 'config', hash: '#/config' });
+    indiceHistorial = 2;
+  };
+  for (const cancelable of [true, false]) {
+    prepararHistorial();
+    await clic('tema-visual', { modo: 'terracota' });
+    await moverHistorial('sala', cancelable);
+    t(decidir() && configVisible() && seleccionado('terracota') && indiceHistorial === (cancelable ? 2 : 1),
+      `Atrás del navegador conserva Configuración y el destino real (cancelable: ${cancelable})`);
+    await clic('descartar-tema-visual');
+    t(location.hash === '#/join?c=B73WS' && indiceHistorial === 1 && temaRaiz === 'original' && !decidir()
+      && !await avisoNativo() && escriturasVisuales.length === escriturasAntesDeDescartar,
+      'descartar continúa al destino de Atrás sin escribir ni volver al menú');
+    await moverHistorial('config');
+    t(modal() === 'acceso' && !configVisible(), 'Adelante conserva la entrada real de Configuración y exige volver a validar');
+    if (modal() === 'acceso') await resolver(null);
+  }
+  prepararHistorial();
+  historial[1].hash = '#/config';
+  await clic('tema-visual', { modo: 'terracota' });
+  await moverHistorial('sala');
+  await clic('descartar-tema-visual');
+  await drenarTareas();
+  t(indiceHistorial === 1 && modal() === 'acceso' && !configVisible(),
+    'Atrás hacia otra entrada con el mismo hash también cierra la visita sin tocar el historial');
+  if (modal() === 'acceso') await resolver(null);
+  prepararHistorial();
+  await clic('tema-visual', { modo: 'terracota' });
+  const atrasApp = clic('atras-config');
+  await atrasApp;
+  t(decidir() && configVisible() && indiceHistorial === 2, 'Atrás de la app pide decidir antes de mover el historial');
+  await clic('descartar-tema-visual');
+  t(indiceHistorial === 1 && location.hash === '#/join?c=B73WS' && escriturasVisuales.length === escriturasAntesDeDescartar,
+    'Atrás de la app vuelve al destino real sin escribir al descartar');
+  await volverAConfig();
+  await clic('tema-visual', { modo: 'terracota' });
+  await clic('recargar-config');
+  t(decidir() && configVisible() && recargas === 0, 'Recargar interno espera la decisión');
+  await clic('descartar-tema-visual');
+  t(recargas === 1 && temaRaiz === 'original' && !await avisoNativo()
+    && escriturasVisuales.length === escriturasAntesDeDescartar, 'Recargar interno descarta y recarga sin aviso ni escritura');
+  await clic('tema-visual', { modo: 'terracota' });
+  t(await avisoNativo() && configVisible() && escriturasVisuales.length === escriturasAntesDeDescartar,
+    'cancelar la salida externa conserva la vista previa sin guardar');
+  await emitir('pagehide', { persisted: true });
+  await emitir('pageshow', { persisted: true });
+  t(!await avisoNativo() && !decidir() && temaRaiz === 'original' && modal() === 'acceso'
+    && escriturasVisuales.length === escriturasAntesDeDescartar,
+    'permitir salir externamente descarta el borrador y la clave incluso al restaurar la página');
+  if (modal() === 'acceso') await resolver(null);
+
   const abrirTemas = async () => {
     await clic('abrir-temas');
     if (modal() === 'entrar') await resolver(null);
@@ -458,8 +837,14 @@ try {
   await hash('host');
   t(modal() === 'acceso', 'la sala del presentador sigue disponible para recuperación protegida');
 
+  // Al cargar otro documento, el anterior no conserva eventos ni relojes.
+  const cerrarDocumento = async () => {
+    await emitir('pagehide', { persisted: false });
+    for (const tipo of Object.keys(eventos)) delete eventos[tipo];
+    relojes.clear();
+  };
   // La carga pública del selector no debe reemplazar la lista del modal.
-  for (const tipo of Object.keys(eventos)) delete eventos[tipo];
+  await cerrarDocumento();
   almacen.delete(claveHost);
   location.hash = '#/host';
   let resolverSelector;
@@ -474,7 +859,7 @@ try {
     'la carga pública anterior no reemplaza la lista más reciente del selector ni del modal Temas');
 
   for (const cancelar of [false, true]) {
-    for (const tipo of Object.keys(eventos)) delete eventos[tipo];
+    await cerrarDocumento();
     almacen.delete(claveHost);
     location.hash = '#/host';
     let resolverEstado;
@@ -515,6 +900,205 @@ try {
         'al salir como presentador sí se cierra la sala y se descarta su recuperación');
     }
   }
+  // Reimporta sin Navigation API: popstate y hashchange no son cancelables.
+  await cerrarDocumento();
+  delete globalThis.navigation;
+  location.hash = '#/config';
+  marcaServidor = { tema_visual: 'bosque' };
+  leerEstadoClave = async () => ({ estado: { configurada: true } });
+  await import('../app.js?sin-navigation-api');
+  if (modal() === 'acceso') await resolver(null);
+  prepararHistorial();
+  const antesFallback = escriturasVisuales.length;
+  await clic('tema-visual', { modo: 'noche' });
+  await moverHistorial('sala');
+  t(configVisible() && decidir() && temaRaiz === 'noche' && indiceHistorial === 1,
+    'sin Navigation API, popstate y hashchange retienen Configuración sin alterar la entrada de destino');
+  const confirmarFallback = clic('confirmar-tema-visual');
+  if (escriturasVisuales.length > antesFallback) responderTema({ error: 'clave_incorrecta' });
+  await confirmarFallback;
+  t(configVisible() && decidir() && temaRaiz === 'noche' && await avisoNativo()
+    && pantalla.innerHTML.includes('La clave no es correcta.') && escriturasVisuales.length === antesFallback + 1
+    && marcaServidor.tema_visual === 'bosque' && indiceHistorial === 1,
+    'un error del guardado retiene el borrador incluso si el navegador ya cambió de entrada');
+  marcaServidor = { tema_visual: 'terracota' };
+  await emitir('visibilitychange');
+  await drenarTareas();
+  t(temaRaiz === 'noche' && seleccionado('noche') && decidir(), 'una lectura pública no pisa un borrador activo');
+  await clic('descartar-tema-visual');
+  t(temaRaiz === 'terracota' && !await avisoNativo() && !decidir() && indiceHistorial === 1
+    && location.hash === '#/join?c=B73WS' && escriturasVisuales.length === antesFallback + 1,
+    'descartar aplica el último tema confirmado y conserva el hash completo');
+  await moverHistorial('config');
+  t(modal() === 'acceso' && !configVisible(), 'sin borrador, Adelante no se intercepta y la entrada vuelve a pedir clave');
+
+  const ronda = { ...estado, status: 'question', seconds: 20,
+    round: { id: 'ronda-en-curso', ordinal: 1, state: 'open', openedAt: Date.now(), deadlineMs: 20000,
+      prompt: 'Pregunta de la ronda en curso', options: ['Uno', 'Dos'], answers: [] } };
+  const relojesMarca = () => [...relojes].filter(([, r]) => r.ms === 15000);
+  const tickMarca = async () => {
+    const [entrada] = relojesMarca();
+    if (entrada) { relojes.delete(entrada[0]); entrada[1].fn(); }
+    await drenarTareas();
+  };
+  const clienteActivo = () => JSON.stringify([pintadas, conexiones, llamadas, [...almacen],
+    [...relojes].filter(([, r]) => r.ms !== 15000)]);
+  almacen.set(claveHost, guardada);
+  await hash('host');
+  if (modal() === 'acceso') await resolver(null);
+  for (const [vista, iniciar, modo, acento] of [
+    ['host', async () => { estadoHost(ronda); }, 'noche', '115, 157, 239'],
+    ['play', async () => { await hash('join'); await clic('unirse'); estadoJugador(ronda); }, 'bosque', '114, 198, 152'],
+    ['tv', async () => { await hash('tv'); campos['codigo-tv'] = campos.codigo; await clic('tv-transmitir'); estadoTV(ronda); },
+      'terracota', '229, 153, 132']
+  ]) {
+    await iniciar();
+    await drenarTareas();
+    let resolverTema;
+    leerTema = () => new Promise(r => { resolverTema = r; });
+    const antes = lecturasLigeras;
+    const completas = lecturasMarca;
+    const durante = clienteActivo();
+    await tickMarca();
+    await emitir('visibilitychange');
+    await emitir('online');
+    resolverTema?.({ marca: { tema_visual: modo, portada_revision: 'no-descargar' } });
+    await drenarTareas();
+    t(location.hash.startsWith('#/' + vista) && pantalla.innerHTML.includes('Pregunta de la ronda en curso')
+      && temaRaiz === modo && estilosRaiz.get('--tono-medio') === acento
+      && clienteActivo() === durante && lecturasLigeras === antes + 1 && lecturasMarca === completas
+      && relojesMarca().length === 1,
+      `${vista}: cambia solo CSS; sondeo, visibilidad y red comparten la lectura sin descargar portada ni repintar la ronda`);
+  }
+
+  let antes = lecturasLigeras;
+  leerTema = async () => ({ error: 'sin_conexion' });
+  await cambiarVisibilidad(true);
+  await tickMarca();
+  await emitir('online');
+  t(lecturasLigeras === antes, 'oculta no consulta por reloj ni por regreso de la red');
+  await cambiarVisibilidad(false);
+  await drenarTareas();
+  t(temaRaiz === 'terracota' && lecturasLigeras === antes + 1, 'al volver con error se mantiene el último confirmado');
+  leerTema = async () => ({ error: 'Could not find the function public.branding_get_tema_visual without parameters in the schema cache' });
+  marcaServidor = {};
+  await emitir('online');
+  await drenarTareas();
+  t(temaRaiz === 'terracota', 'si el backend anterior no devuelve tema tampoco se borra el último confirmado');
+
+  const completos = lecturasMarca;
+  const muestras = muestrasPortada.length;
+  let ligera = { tema_visual: 'portada', portada_revision: 'rev-anterior' };
+  leerTema = async () => ({ marca: ligera });
+  marcaServidor = { tema_visual: 'portada', portada_revision: 'rev-nueva', portada: 'UklGRm51ZXZh' };
+  await emitir('online');
+  await drenarTareas();
+  const imagen = muestrasPortada.at(-1);
+  if (muestrasPortada.length > muestras) imagen.resolver([0, 170, 230, 255]);
+  await drenarTareas();
+  ligera = { ...ligera, portada_revision: 'rev-nueva' };
+  await tickMarca();
+  t(temaRaiz === 'portada' && tintes('89, 200, 239') && lecturasMarca === completos + 1
+    && muestrasPortada.length === muestras + 1 && imagen?.fuente === 'data:image/webp;base64,UklGRm51ZXZh',
+    'la revisión guardada corresponde a los bytes de la lectura completa, aunque cambie entre peticiones');
+
+  await hash('config');
+  if (modal() === 'acceso') await resolver(null);
+  await drenarTareas();
+  await clic('tema-visual', { modo: 'noche' });
+  const antesDeDescartar = escriturasVisuales.length;
+  ligera = { tema_visual: 'bosque', portada_revision: 'rev-nueva' };
+  await tickMarca();
+  t(temaRaiz === 'noche' && seleccionado('noche') && pantalla.innerHTML.includes('Tema confirmado: Bosque'),
+    'un sondeo ligero actualiza el confirmado sin alterar el borrador');
+  await menuConfig();
+  await clic('descartar-tema-visual');
+  t(temaRaiz === 'bosque' && escriturasVisuales.length === antesDeDescartar,
+    'descartar tras un cambio remoto muestra la última paleta confirmada sin escribir');
+
+  await emitir('pagehide', { persisted: true });
+  leerTema = async () => ({ error: 'sin_conexion' });
+  await emitir('pageshow', { persisted: true });
+  await drenarTareas();
+  const antesDeVolverRed = lecturasLigeras;
+  ligera = { ...ligera, tema_visual: 'noche' };
+  leerTema = async () => ({ marca: ligera });
+  await emitir('online');
+  await drenarTareas();
+  const alVolverRed = temaRaiz;
+  await emitir('visibilitychange');
+  await drenarTareas();
+  t(alVolverRed === 'noche' && lecturasLigeras === antesDeVolverRed + 1,
+    'la vuelta de la red sincroniza sin consumir el evento complementario del historial');
+
+  const prepararCoincidencia = async () => {
+    // Aísla cada caso incluso si uno anterior dejó el diálogo abierto.
+    if (decidir()) await clic('descartar-tema-visual');
+    await hash('menu');
+    marcaServidor = { tema_visual: 'bosque' };
+    ligera = { tema_visual: 'bosque', portada_revision: null };
+    leerTema = async () => ({ marca: ligera });
+    await hash('config');
+    if (modal() === 'acceso') await resolver(null);
+    await drenarTareas();
+    await clic('tema-visual', { modo: 'noche' });
+    return configVisible() && seleccionado('noche') && await avisoNativo()
+      && pantalla.innerHTML.includes('Vista previa');
+  };
+  const antesCoincidencia = escriturasVisuales.length;
+  const previaLigera = await prepararCoincidencia();
+  const completasAntesCoincidencia = lecturasMarca;
+  ligera = { ...ligera, tema_visual: 'noche' };
+  await tickMarca();
+  t(previaLigera && configVisible() && temaRaiz === 'noche' && seleccionado('noche')
+    && !pantalla.innerHTML.includes('Vista previa') && !await avisoNativo()
+    && lecturasMarca === completasAntesCoincidencia,
+    'una lectura ligera igual al borrador lo confirma en Configuración y retira el aviso nativo');
+  await menuConfig();
+  t(location.hash === '#/menu' && !configVisible() && !decidir() && temaRaiz === 'noche'
+    && escriturasVisuales.length === antesCoincidencia,
+    'tras coincidir con la lectura ligera, Menú sale sin diálogo ni escritura');
+
+  const previaCompleta = await prepararCoincidencia();
+  await menuConfig();
+  const menuPendiente = decidir() && location.hash === '#/config';
+  const antesCompleta = lecturasMarca;
+  marcaServidor = { tema_visual: 'noche' };
+  leerTema = async () => ({ error: 'error_http_404' });
+  await emitir('online');
+  await drenarTareas();
+  t(previaCompleta && menuPendiente && lecturasMarca === antesCompleta + 1
+    && location.hash === '#/menu' && !configVisible() && !decidir() && !await avisoNativo()
+    && temaRaiz === 'noche' && escriturasVisuales.length === antesCoincidencia,
+    'una lectura completa coincidente cierra el diálogo y ejecuta el Menú pendiente sin escribir');
+
+  const previaHistorial = await prepararCoincidencia();
+  prepararHistorial();
+  await moverHistorial('sala');
+  // Esta instancia no tiene Navigation API: el navegador ya cambió de entrada.
+  const historialPendiente = decidir() && configVisible() && indiceHistorial === 1;
+  ligera = { ...ligera, tema_visual: 'noche' };
+  await tickMarca();
+  const siguioHistorial = indiceHistorial === 1 && location.hash === '#/join?c=B73WS' && !configVisible()
+    && !decidir() && !await avisoNativo() && temaRaiz === 'noche';
+  await moverHistorial('config');
+  t(previaHistorial && historialPendiente && siguioHistorial && modal() === 'acceso' && !configVisible()
+    && escriturasVisuales.length === antesCoincidencia,
+    'la coincidencia respeta el destino de historial ya alcanzado y Adelante vuelve a pedir clave');
+
+  const previaGuardado = await prepararCoincidencia();
+  await menuConfig();
+  const guardandoCoincidencia = clic('confirmar-tema-visual');
+  ligera = { ...ligera, tema_visual: 'noche' };
+  await tickMarca();
+  const escrituraSigue = decidir() && configVisible() && location.hash === '#/config' && await avisoNativo();
+  if (escriturasVisuales.length === antesCoincidencia + 1) {
+    responderTema({ marca: { ok: true, tema_visual: 'noche' } });
+  }
+  await guardandoCoincidencia;
+  t(previaGuardado && escrituraSigue && location.hash === '#/menu' && !decidir() && !await avisoNativo()
+    && temaRaiz === 'noche' && escriturasVisuales.length === antesCoincidencia + 1,
+    'la coincidencia no sustituye una escritura iniciada: la salida espera su respuesta');
 } finally {
   dobles.deregister();
   globalThis.setTimeout = relojReal;

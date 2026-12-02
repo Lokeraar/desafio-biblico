@@ -9,6 +9,7 @@
 
 import { esc } from './util.js';
 import { estadoSalas, puedeCerrarTodas } from './salas.js';
+import { MODOS_VISUALES } from './tema-visual.js';
 
 /* ------------------------------------------------------------------ */
 /* Validación de una pregunta                                          */
@@ -648,12 +649,51 @@ export function modalFormPregunta({ temaId, pregunta = null, error = null } = {}
 /* Vista de configuraciones (menú principal)                           */
 /* ------------------------------------------------------------------ */
 
-export function vistaConfig({ hayClave = false, salas = null, cargando = false, errorSalas = null } = {}) {
-  return `
-    <div class="fila-entre">
-      <button class="boton boton-secundario" data-ir="menu">← Volver</button>
+export function modalSalidaTemaVisual({ guardando, error }) {
+  const deshabilitado = guardando ? ' disabled' : '';
+  return `<div class="modal-fondo">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-salida-tema">
+      <h2 id="titulo-salida-tema">Cambios sin guardar</h2>
+      <p>Si confirma, el tema se guardará para toda la aplicación.</p>
+      ${error ? `<p class="error-salida-tema" role="alert">${esc(error)}</p>` : ''}
+      ${guardando ? '<p role="status">Confirmando el guardado…</p>' : ''}
+      <div class="fila envolver">
+        <button type="button" class="boton boton-oro" data-accion="confirmar-tema-visual"${deshabilitado}>Confirmar cambios</button>
+        <button type="button" class="boton boton-secundario" data-accion="descartar-tema-visual"${deshabilitado}>Descartar cambios</button>
+      </div>
     </div>
-    <main class="crecer columna centro config-entrada">
+  </div>`;
+}
+
+function tarjetaTemasVisuales({ temaVisual, temaBorrador, decidiendoSalida, hayClave }) {
+  const opciones = Object.entries(MODOS_VISUALES).map(([modo, { nombre, muestra, paleta }]) => {
+    const colores = muestra ?? (paleta ? [paleta['--fondo-2'], paleta['--tu-300']] : null);
+    const activa = modo === (temaBorrador ?? temaVisual);
+    return `<button type="button" class="opcion-tema-visual" data-accion="tema-visual"
+        data-modo="${modo}" aria-pressed="${activa}"${decidiendoSalida || !hayClave ? ' disabled' : ''}>
+        <span class="muestra-tema-visual" aria-hidden="true"${colores ? ` style="--muestra-fondo:${colores[0]};--muestra-acento:${colores[1]}"` : ''}></span>
+        <span>${nombre}${activa ? ' <span aria-hidden="true">✓</span>' : ''}</span>
+      </button>`;
+  }).join('');
+  return `<section class="tarjeta-config temas-visuales" aria-labelledby="titulo-temas-visuales">
+    <h2 id="titulo-temas-visuales">Temas visuales</h2>
+    <p class="tenue">${hayClave ? 'Cambian los colores de toda la aplicación.' : 'Se necesita establecer la clave maestra para cambiar el tema visual.'}</p>
+    ${temaBorrador ? `<p class="aviso-tema-borrador" role="status">Vista previa sin guardar · Tema confirmado: ${MODOS_VISUALES[temaVisual].nombre}</p>` : ''}
+    <div class="opciones-temas-visuales">${opciones}</div>
+  </section>`;
+}
+
+export function vistaConfig({
+  hayClave = false, salas = null, cargando = false, errorSalas = null,
+  temaVisual = 'original', temaBorrador = null, decidiendoSalida = false
+} = {}) {
+  return `
+    <div class="fila envolver acciones-config"${decidiendoSalida ? ' inert' : ''}>
+      <button class="boton boton-secundario" data-ir="menu">Menú</button>
+      <button class="boton boton-secundario" data-accion="atras-config">← Atrás</button>
+      <button class="boton boton-secundario" data-accion="recargar-config">Recargar</button>
+    </div>
+    <main class="crecer columna centro config-entrada"${decidiendoSalida ? ' inert' : ''}>
       <h1>⚙️ Configuraciones</h1>
       <p class="tenue" style="text-align:center">
         La clave maestra protege los temas y las preguntas del juego.
@@ -672,6 +712,7 @@ export function vistaConfig({ hayClave = false, salas = null, cargando = false, 
         </button>
       </div>
 
+      ${tarjetaTemasVisuales({ temaVisual, temaBorrador, decidiendoSalida, hayClave })}
       ${tarjetaSalas({ salas, cargando, errorSalas, hayClave })}
     </main>`;
 }

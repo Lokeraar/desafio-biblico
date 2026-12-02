@@ -285,7 +285,7 @@ button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
   padding: 1.1rem;
   border-radius: var(--radio);
   background: rgba(255, 255, 255, .05);
-  border: 1px solid rgba(110, 227, 238, .18);
+  border: 1px solid rgba(var(--tono-suave, 110, 227, 238), .18);
   text-align: left;
   width: 100%;
   color: var(--tinta);
@@ -293,14 +293,14 @@ button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
   background-color: transparent;
 }
 .juego-card:not(:disabled) {
-  background: linear-gradient(135deg, rgba(0,160,176,.18), rgba(255,255,255,.04));
+  background: linear-gradient(135deg, rgba(var(--tono-saturado, 0, 160, 176), .18), rgba(255,255,255,.04));
 }
 .juego-card .icono {
   font-size: 2rem;
   width: 2.6em; height: 2.6em;
   display: grid; place-items: center;
   border-radius: 14px;
-  background: rgba(46, 196, 212, .16);
+  background: rgba(var(--tono-medio, 46, 196, 212), .16);
   flex: 0 0 auto;
 }
 .juego-card .etiqueta {
@@ -351,7 +351,7 @@ button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
   text-align: left;
   padding: 1em 1.1em;
   border-radius: var(--radio-sm);
-  border: 2px solid rgba(110, 227, 238, .25);
+  border: 2px solid rgba(var(--tono-suave, 110, 227, 238), .25);
   background: rgba(255, 255, 255, .06);
   color: var(--tinta);
   box-shadow: none;
@@ -369,7 +369,7 @@ button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
   font-weight: 800;
   font-size: var(--t-sm);
 }
-.opcion:not(:disabled):hover { border-color: var(--tu-300); background: rgba(46,196,212,.14); }
+.opcion:not(:disabled):hover { border-color: var(--tu-300); background: rgba(var(--tono-medio, 46, 196, 212), .14); }
 .opcion.elegida { border-color: var(--amarillo); background: rgba(252,209,22,.14); }
 .opcion.correcta { border-color: var(--ok); background: rgba(31,191,117,.22); }
 .opcion.incorrecta { border-color: var(--error); background: rgba(224,72,60,.18); }
@@ -424,7 +424,7 @@ button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
   font-variant-numeric: tabular-nums;
   color: var(--raya);
 }
-.puntaje.yo { border: 2px solid var(--tu-400); background: rgba(0,160,176,.16); }
+.puntaje.yo { border: 2px solid var(--tu-400); background: rgba(var(--tono-saturado, 0, 160, 176), .16); }
 
 /* ---------- podio ---------- */
 .podio { display: flex; flex-direction: column-reverse; gap: .8rem; width: 100%; max-width: 620px; }
@@ -434,8 +434,8 @@ button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
   gap: 1rem;
   padding: 1em 1.2em;
   border-radius: var(--radio);
-  background: linear-gradient(135deg, rgba(0,160,176,.22), rgba(255,255,255,.05));
-  border: 1px solid rgba(110,227,238,.3);
+  background: linear-gradient(135deg, rgba(var(--tono-saturado, 0, 160, 176), .22), rgba(255,255,255,.05));
+  border: 1px solid rgba(var(--tono-suave, 110, 227, 238), .3);
   opacity: 0;
   transform: translateY(24px) scale(.96);
   animation: aparecer .55s cubic-bezier(.2,.9,.3,1.3) forwards;
@@ -444,7 +444,7 @@ button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
 .podio-lugar .quien { flex: 1; font-size: var(--t-lg); font-weight: 800; }
 .podio-lugar .marca { font-size: var(--t-sm); color: var(--tu-100); font-weight: 700; }
 .podio-lugar.primero {
-  background: linear-gradient(135deg, rgba(252,209,22,.28), rgba(0,160,176,.2));
+  background: linear-gradient(135deg, rgba(252,209,22,.28), rgba(var(--tono-saturado, 0, 160, 176), .2));
   border-color: var(--amarillo);
   box-shadow: 0 0 40px rgba(252,209,22,.25);
 }
@@ -457,7 +457,7 @@ button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
   font-weight: 700;
   font-size: var(--t-sm);
 }
-.aviso.info   { background: rgba(0,160,176,.18); border: 1px solid var(--tu-500); }
+.aviso.info   { background: rgba(var(--tono-saturado, 0, 160, 176), .18); border: 1px solid var(--tu-500); }
 /* `.exito` y `.ok` son el mismo verde: el juego del versiculo emite
    `exito` para el acierto y no tenia regla, asi que el aviso mas
    importante de la ronda salia como texto suelto. */
@@ -490,14 +490,14 @@ input, textarea, select {
   width: 100%;
   padding: .8em 1em;
   border-radius: var(--radio-sm);
-  border: 2px solid rgba(110,227,238,.28);
+  border: 2px solid rgba(var(--tono-suave, 110, 227, 238), .28);
   background: rgba(0,0,0,.28);
   color: var(--tinta);
 }
 input:focus, textarea:focus, select:focus {
   outline: none;
   border-color: var(--tu-300);
-  box-shadow: 0 0 0 3px rgba(46,196,212,.22);
+  box-shadow: 0 0 0 3px rgba(var(--tono-medio, 46, 196, 212), .22);
 }
 
 /*
@@ -525,7 +525,7 @@ select {
   cursor: pointer;
   text-overflow: ellipsis;
 }
-select:hover:not(:disabled) { border-color: rgba(110, 227, 238, .5); }
+select:hover:not(:disabled) { border-color: rgba(var(--tono-suave, 110, 227, 238), .5); }
 select:disabled { opacity: .45; cursor: not-allowed; }
 
 /* La lista desplegada: sin esto las opciones salen blancas sobre blanco. */
@@ -548,7 +548,7 @@ label { font-weight: 700; font-size: var(--t-sm); color: var(--tu-100); }
   place-items: center;
   width: 1.5em; height: 1.5em;
   border-radius: 50%;
-  background: rgba(110,227,238,.2);
+  background: rgba(var(--tono-suave, 110, 227, 238), .2);
   color: var(--tu-100);
   font-size: var(--t-xs);
   font-weight: 800;
@@ -659,21 +659,21 @@ body.tv .opcion { font-size: var(--t-xl); }
   padding: .75em 1em;
   border-radius: var(--radio-sm);
   background: rgba(255, 255, 255, .05);
-  border: 1px solid rgba(110, 227, 238, .12);
+  border: 1px solid rgba(var(--tono-suave, 110, 227, 238), .12);
 }
 .fila-clasif.yo {
   border-color: var(--tu-400);
-  background: rgba(0, 160, 176, .16);
+  background: rgba(var(--tono-saturado, 0, 160, 176), .16);
 }
 .fila-clasif.destacado {
-  background: linear-gradient(135deg, rgba(0,160,176,.22), rgba(255,255,255,.05));
-  border-color: rgba(110, 227, 238, .3);
+  background: linear-gradient(135deg, rgba(var(--tono-saturado, 0, 160, 176), .22), rgba(255,255,255,.05));
+  border-color: rgba(var(--tono-suave, 110, 227, 238), .3);
   opacity: 0;
   transform: translateY(20px) scale(.97);
   animation: aparecer .5s cubic-bezier(.2,.9,.3,1.2) forwards;
 }
 .fila-clasif.destacado[style*="--i:1"] {
-  background: linear-gradient(135deg, rgba(252,209,22,.26), rgba(0,160,176,.2));
+  background: linear-gradient(135deg, rgba(252,209,22,.26), rgba(var(--tono-saturado, 0, 160, 176), .2));
   border-color: var(--amarillo);
   box-shadow: 0 0 36px rgba(252,209,22,.22);
 }
@@ -815,7 +815,7 @@ body.tv .opcion { font-size: var(--t-xl); }
   display:inline-flex;align-items:center;
   padding:.35em .9em;border-radius:999px;
   background:rgba(255,255,255,.08);
-  border:1px solid rgba(110,227,238,.28);
+  border:1px solid rgba(var(--tono-suave, 110, 227, 238), .28);
   font-weight:700;
 }
 
@@ -897,8 +897,8 @@ body.tv .opcion { font-size: var(--t-xl); }
   font-size: var(--t-sm);
   font-weight: 700;
   color: var(--tinta);
-  background: rgba(110, 227, 238, .09);
-  border: 1px solid rgba(110, 227, 238, .18);
+  background: rgba(var(--tono-suave, 110, 227, 238), .09);
+  border: 1px solid rgba(var(--tono-suave, 110, 227, 238), .18);
   border-radius: 999px;
   padding: .3em .8em;
   text-align: center;
@@ -1122,11 +1122,11 @@ body.tv .qr-tv { max-width: clamp(220px, 34vmin, 380px); }
 }
 .fila-rev.yo {
   border-color: var(--tu-300);
-  background: rgba(46, 196, 212, .18);
+  background: rgba(var(--tono-medio, 46, 196, 212), .18);
 }
 /* las tres primeras, con más peso visual */
 .fila-rev.del-podio {
-  background: linear-gradient(135deg, rgba(0, 160, 176, .2), rgba(255, 255, 255, .06));
+  background: linear-gradient(135deg, rgba(var(--tono-saturado, 0, 160, 176), .2), rgba(255, 255, 255, .06));
   border-color: rgba(245, 201, 59, .35);
 }
 /* La fila que se acaba de destapar. Las filas se ordenan por puesto (el
@@ -1136,7 +1136,7 @@ body.tv .qr-tv { max-width: clamp(220px, 34vmin, 380px); }
    es la TERCERA fila del documento, no la primera de la tabla: con tres
    jugadores el brillo caía en el bronce, y con dos no aparecía nunca. */
 .fila-rev.del-podio:nth-child(1) {
-  background: linear-gradient(135deg, rgba(245, 201, 59, .26), rgba(0, 160, 176, .18));
+  background: linear-gradient(135deg, rgba(245, 201, 59, .26), rgba(var(--tono-saturado, 0, 160, 176), .18));
   border-color: var(--amarillo);
   box-shadow: 0 0 34px rgba(245, 201, 59, .22);
 }
@@ -1288,7 +1288,7 @@ body.tv .qr-tv { max-width: clamp(220px, 34vmin, 380px); }
   padding: clamp(.7rem, 2vw, 1rem);
   border-radius: var(--radio);
   background: rgba(255, 255, 255, .05);
-  border: 1px solid rgba(110, 227, 238, .18);
+  border: 1px solid rgba(var(--tono-suave, 110, 227, 238), .18);
   width: 100%;
   max-width: 460px;
   margin-inline: auto;
@@ -1377,7 +1377,7 @@ body.tv .qr-tv { max-width: clamp(220px, 34vmin, 380px); }
 .menu-lema:focus-visible { outline-color: var(--tu-300); }
 /* Señalado: el primer toque ya ocurrió y falta el segundo. Se nota. */
 .menu-lema.señalado {
-  background: rgba(110, 227, 238, .14);
+  background: rgba(var(--tono-suave, 110, 227, 238), .14);
   outline: 2px solid var(--tu-300);
   outline-offset: 2px;
 }
@@ -1445,7 +1445,7 @@ body.tv .qr-tv { max-width: clamp(220px, 34vmin, 380px); }
   padding: .6em .8em;
   border-radius: .5rem;
   background: rgba(255, 255, 255, .06);
-  border: 1px solid rgba(110, 227, 238, .2);
+  border: 1px solid rgba(var(--tono-suave, 110, 227, 238), .2);
   text-align: center;
   font-size: var(--t-sm);
   overflow-wrap: anywhere;
@@ -1470,12 +1470,12 @@ body.tv .qr-tv { max-width: clamp(220px, 34vmin, 380px); }
 .boton-contorno {
   background: transparent;
   color: var(--tu-100);
-  border: 2px solid rgba(110, 227, 238, .55);
+  border: 2px solid rgba(var(--tono-suave, 110, 227, 238), .55);
   box-shadow: none;
   width: 100%;
 }
 .boton-contorno:not(:disabled):hover {
-  background: rgba(46, 196, 212, .12);
+  background: rgba(var(--tono-medio, 46, 196, 212), .12);
   border-color: var(--tu-300);
 }
 
@@ -1515,7 +1515,7 @@ body.tv .qr-tv { max-width: clamp(220px, 34vmin, 380px); }
   gap: .5rem .75rem;
   padding: .7em .9em;
   border-radius: 14px;
-  border: 1px solid rgba(110, 227, 238, .22);
+  border: 1px solid rgba(var(--tono-suave, 110, 227, 238), .22);
   background: rgba(255, 255, 255, .05);
   color: var(--tinta);
   box-shadow: none;
@@ -1523,15 +1523,15 @@ body.tv .qr-tv { max-width: clamp(220px, 34vmin, 380px); }
   width: 100%;
 }
 .juego-tarjeta.listo {
-  background: linear-gradient(135deg, rgba(0, 160, 176, .18), rgba(255, 255, 255, .05));
-  border-color: rgba(110, 227, 238, .4);
+  background: linear-gradient(135deg, rgba(var(--tono-saturado, 0, 160, 176), .18), rgba(255, 255, 255, .05));
+  border-color: rgba(var(--tono-suave, 110, 227, 238), .4);
 }
 .juego-tarjeta:disabled { opacity: .6; }
 .juego-tarjeta .icono {
   width: 2.4em; height: 2.4em;
   display: grid; place-items: center;
   border-radius: 12px;
-  background: rgba(46, 196, 212, .16);
+  background: rgba(var(--tono-medio, 46, 196, 212), .16);
   /* Decorativo: un emoji no necesita el tamaño del contenido. Su caja va en
      `em`, así que encogiéndolo encoge también el cuadro y libera ancho. */
   font-size: .9rem;
@@ -1605,7 +1605,7 @@ body.tv .qr-tv { max-width: clamp(220px, 34vmin, 380px); }
   gap: 1rem;
   margin-top: auto;
   padding-top: 1rem;
-  border-top: 1px solid rgba(110, 227, 238, .14);
+  border-top: 1px solid rgba(var(--tono-suave, 110, 227, 238), .14);
   font-size: var(--t-xs);
   color: var(--tinta-suave);
 }
@@ -1889,7 +1889,7 @@ body.tv .qr-tv { max-width: clamp(220px, 34vmin, 380px); }
   padding: .7em .85em;
   border-radius: var(--radio-sm);
   background: rgba(255, 255, 255, .06);
-  border: 1px solid rgba(110, 227, 238, .16);
+  border: 1px solid rgba(var(--tono-suave, 110, 227, 238), .16);
   min-width: 0;
 }
 .pregunta-fila p {
@@ -1914,7 +1914,7 @@ body.tv .qr-tv { max-width: clamp(220px, 34vmin, 380px); }
   height: 1.6rem;
   margin: 0;
   padding: 0;
-  border: 2px solid rgba(110, 227, 238, .45);
+  border: 2px solid rgba(var(--tono-suave, 110, 227, 238), .45);
   border-radius: 50%;
   background: rgba(0, 0, 0, .28);
   appearance: none;
@@ -1937,7 +1937,7 @@ body.tv .qr-tv { max-width: clamp(220px, 34vmin, 380px); }
   padding: clamp(.9rem, 3vw, 1.3rem);
   border-radius: var(--radio);
   background: rgba(255, 255, 255, .05);
-  border: 1px solid rgba(110, 227, 238, .18);
+  border: 1px solid rgba(var(--tono-suave, 110, 227, 238), .18);
   text-align: left;
 }
 
@@ -1947,6 +1947,42 @@ body.tv .qr-tv { max-width: clamp(220px, 34vmin, 380px); }
 .opcion-fila input[type="radio"]:focus-visible {
   outline: 3px solid var(--tu-100);
   outline-offset: 2px;
+}
+
+/* Temas visuales de Configuración. El estado activo no depende del color. */
+.temas-visuales { width: 100%; max-width: var(--ancho-form); }
+.temas-visuales h2 { font-size: var(--t-lg); margin: 0 0 .3rem; }
+.temas-visuales p { font-size: 1rem; margin: 0 0 .65rem; }
+.acciones-config { gap: .5rem; }
+.aviso-tema-borrador { color: var(--tu-100); font-weight: 700; }
+.error-salida-tema { color: var(--peligro); }
+#titulo-salida-tema { font-size: var(--t-lg); }
+.opciones-temas-visuales { display: grid; gap: .4rem; }
+.opcion-tema-visual {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: 2.75rem;
+  padding: .35rem .55rem;
+  border: 1px solid var(--tu-100);
+  text-align: left;
+  font-size: 1rem;
+  color: var(--tinta);
+  background: var(--fondo-2);
+  box-shadow: none;
+}
+.opcion-tema-visual[aria-pressed="true"] { border-color: var(--tu-300); box-shadow: inset 0 0 0 1px var(--tu-300); }
+.opcion-tema-visual:focus-visible { outline: 2px solid var(--tu-100); outline-offset: 2px; }
+.muestra-tema-visual {
+  flex: 0 0 1.3rem;
+  height: 1.3rem;
+  border: 1px solid var(--tu-100);
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--muestra-fondo, #40425c) 50%, var(--muestra-acento, #ffbd87) 50%);
+}
+:root[data-tema-visual="portada"] [data-modo="portada"] .muestra-tema-visual {
+  --muestra-fondo: var(--fondo-2);
+  --muestra-acento: var(--tu-300);
 }
 
 /* En el televisor crecen como el resto de la interfaz.
@@ -2328,7 +2364,7 @@ body.tv .opciones { grid-template-columns: 1fr; }
   padding: .4em .7em;
   min-height: 2.25rem;
   border-radius: var(--radio-sm);
-  border: 1px solid rgba(110, 227, 238, .35);
+  border: 1px solid rgba(var(--tono-suave, 110, 227, 238), .35);
   background: transparent;
   color: var(--tu-100);
   cursor: pointer;
@@ -2338,7 +2374,7 @@ body.tv .opciones { grid-template-columns: 1fr; }
   letter-spacing: 0;
 }
 .boton-salir:hover:not(:disabled) {
-  background: rgba(46, 196, 212, .14);
+  background: rgba(var(--tono-medio, 46, 196, 212), .14);
   border-color: var(--tu-300);
 }
 .boton-salir:focus-visible {
@@ -2650,7 +2686,7 @@ body.tv .opciones { grid-template-columns: 1fr; }
    dorado y fondo algo más claro. La insignia ya dice «Seleccionado». */
 .juego-tarjeta.elegido {
   border-color: var(--amarillo);
-  background: linear-gradient(135deg, rgba(252, 209, 22, .12), rgba(0, 160, 176, .10));
+  background: linear-gradient(135deg, rgba(252, 209, 22, .12), rgba(var(--tono-saturado, 0, 160, 176), .10));
   box-shadow: 0 0 22px rgba(252, 209, 22, .18);
 }
 .juego-tarjeta.elegido .insignia {
@@ -3197,7 +3233,7 @@ label:has(> .ayuda) > .rotulo-campo {
     /* La division es una LINEA FINA: separa sin competir con el contenido.
        Ni tarjeta ni fondo distinto. */
     flex: 0 0 34%;
-    border-left: 1px solid rgba(110, 227, 238, .18);
+    border-left: 1px solid rgba(var(--tono-suave, 110, 227, 238), .18);
     padding: .3rem 0 0 1rem;
     align-items: center;
     justify-content: center;
@@ -3251,7 +3287,7 @@ label:has(> .ayuda) > .rotulo-campo {
 /* El rotulo, de pie. `flex: 0 0 auto` para que no se lo coma el globo. */
 .orbe-espera .orbe-txt {
   flex: 0 0 auto;
-  border-top: 1px solid rgba(110, 227, 238, .18);
+  border-top: 1px solid rgba(var(--tono-suave, 110, 227, 238), .18);
   padding-top: .5rem;
 }
 
@@ -3433,7 +3469,7 @@ label:has(> .ayuda) > .rotulo-campo {
   color: var(--tinta);
   background: transparent;
   border: none;
-  border-bottom: 1px solid rgba(110, 227, 238, .38);
+  border-bottom: 1px solid rgba(var(--tono-suave, 110, 227, 238), .38);
   border-radius: 4px 4px 0 0;
   padding: .1rem .2rem .15rem;
   cursor: pointer;
@@ -3831,7 +3867,7 @@ label:has(> .ayuda) > .rotulo-campo {
   line-height: 1.6;
   font-weight: 600;
   background: rgba(0, 0, 0, .28);
-  border: 2px solid rgba(110, 227, 238, .28);
+  border: 2px solid rgba(var(--tono-suave, 110, 227, 238), .28);
   border-radius: var(--radio-sm);
   padding: .6em .75em;
   max-height: 7.2em;

@@ -795,7 +795,7 @@ export const admin = {
   },
 
   /**
-   * El lema y la portada del menú. Público: se lee sin clave.
+   * La marca compartida: lema, portada y tema visual. Se lee sin clave.
    *
    * Cualquier campo en `null` significa «todavía no se cambió», y la app usa
    * el texto o el archivo que trae el código. Así una instalación nueva se ve
@@ -803,6 +803,12 @@ export const admin = {
    */
   async marca() {
     const { dato, error } = await rpc('branding_get');
+    return error ? { error } : { marca: dato ?? null };
+  },
+
+  /** Lee el tema y la revisión de portada sin descargar la imagen. */
+  async leerTemaVisual() {
+    const { dato, error } = await rpc('branding_get_tema_visual');
     return error ? { error } : { marca: dato ?? null };
   },
 
@@ -814,6 +820,11 @@ export const admin = {
   /** `data` es el webp en base64, con o sin el prefijo `data:`. */
   async cambiarPortada(clave, data) {
     const { dato, error } = await rpc('branding_set_portada', { p_key: clave, p_data: data });
+    return error ? { error } : { marca: dato };
+  },
+
+  async cambiarTemaVisual(clave, modo) {
+    const { dato, error } = await rpc('branding_set_tema_visual', { p_key: clave, p_modo: modo });
     return error ? { error } : { marca: dato };
   },
 

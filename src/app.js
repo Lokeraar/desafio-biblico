@@ -24,7 +24,7 @@ import {
   modalPreguntas, modalFormPregunta, vistaConfig, validarPregunta,
   modalVersiculos, modalEditorVersiculo,
   palabrasMarcadas, contadorHuecos, globoAyuda,
-  modalProcesando
+  modalProcesando, modalSalidaTemaVisual
 } from './lib/admin-ui.js';
 import {
   editorDesde, conTexto, alternarHueco, deshacer, pasosDeDeshacer,
@@ -44,6 +44,7 @@ import { crearEscalador, ajustarTextos } from './lib/ajuste.js';
 import { crearLatido } from './lib/latido.js';
 import { reintentarPulso, ESPERA_INICIAL, siguienteEspera } from './lib/reintento.js';
 import { aWebp, crearImagenNavegador, lienzoNavegador, prefijoData } from './lib/imagen.js';
+import { MODOS_VISUALES, esModoVisual, modoVisual, paletaDePortada } from './lib/tema-visual.js';
 
 const $app = document.getElementById('app');
 
@@ -113,6 +114,7 @@ function rutaActual() {
  * pantalla que no tiene nada que ver.
  */
 function ir(vista) {
+  if (location.hash !== '#/' + vista && pedirSalidaTema(() => ir(vista))) return;
   app.modal = null;
   app.vistaPendiente = null;
   app.claveTemas = null;
@@ -141,7 +143,46 @@ function ir(vista) {
   render();
 }
 
+// Un salto cancelable se difiere a la misma entrada, sin inventar otra.
+// Si el salto ya se comprometió, se mantiene la vista hasta decidir y luego
+// se muestra la entrada real. No se escribe ni se reconstruye el historial.
+const navegacion = globalThis.navigation;
+navegacion?.addEventListener('navigate', ev => {
+  if (!app.temaBorrador || !ev.destination.sameDocument) return;
+  const { url, key } = ev.destination;
+  const tipo = ev.navigationType;
+  const destino = new URL(url).hash;
+  if (tipo !== 'traverse' && destino === app.hashVista) return;
+  if (ev.cancelable) {
+    ev.preventDefault();
+    pedirSalidaTema(() => {
+      if (tipo === 'traverse') {
+        const visita = app.visita;
+        const mismaRuta = destino === app.hashVista;
+        navegacion.traverseTo(key).finished.then(() => {
+          // Dos entradas pueden compartir hash y no emitir hashchange.
+          if (mismaRuta && app.visita === visita) {
+            terminarVisita();
+            app.hashVista = null;
+            render();
+          }
+        }, () => { /* otro salto interrumpió el recorrido */ });
+      } else if (tipo === 'replace') location.replace(url);
+      else location.hash = destino;
+    });
+  } else {
+    retenerSalidaTema();
+  }
+});
+if (!navegacion) window.addEventListener('popstate', () => {
+  if (app.temaBorrador) retenerSalidaTema();
+});
+
 window.addEventListener('hashchange', ev => {
+  if (app.temaBorrador && (app.salidaTema?.comprometida || location.hash !== app.hashVista)) {
+    retenerSalidaTema();
+    return;
+  }
   // Si dos cambios se acumularon antes de pintar, salir y volver sigue
   // siendo una visita nueva aunque el hash final sea el mismo.
   if (ev.oldURL && ev.newURL && new URL(ev.oldURL).hash === app.hashVista
@@ -237,7 +278,12 @@ if (typeof ResizeObserver === 'function') {
 // Mientras la pestaña está oculta el navegador no produce cuadros y
 // `requestAnimationFrame` no llama: hay que medir al volver.
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) reajustar();
+  if (document.hidden) {
+    suspenderLecturaMarca();
+  } else {
+    reajustar();
+    reanudarLecturaMarca('visibilitychange');
+  }
 });
 
 /* ------------------------------------------------------------------ */
@@ -325,9 +371,15 @@ const app = {
   ayudaOcultar: false,   // si el globo del «?» está abierto
   editarVersiculo: null,
 
-  // --- marca del menú: el lema y la portada ---
-  marca: null,         // lo que devuelve la base; null = todavía no se pidió
-  marcaCargada: false, // evita volver a pedirla en cada render
+  // --- marca compartida: lema, portada y tema visual ---
+  marca: null,
+  cargaMarca: null,
+  marcaCompleta: false,
+  relojMarca: null,
+  versionMarca: 0,
+  vueltaMarcaHistorial: null,
+  temaBorrador: null,
+  salidaTema: null,
   /* ¿Hay clave maestra configurada en el servidor?
    * `null` = todavia no se sabe. Se pregunta al entrar a configuraciones.
    * Importa porque una instalacion nueva NO TIENE clave, y la pantalla donde se
@@ -2409,12 +2461,226 @@ async function cargarEstadoClave() {
   }
 }
 
-async function cargarMarca() {
-  if (!hayNube) return;
-  const { marca, error } = await admin.marca();
-  if (error || !marca) return;
+let apariencia = null;
+
+function aplicarPaleta(modo, paleta) {
+  const raiz = document.documentElement;
+  raiz.dataset.temaVisual = modo;
+  // Todos los modos calculados tienen las mismas propiedades; se quitan al
+  // volver al original para que mande la hoja de estilos de siempre.
+  for (const k of Object.keys(MODOS_VISUALES.noche.paleta)) {
+    if (paleta) raiz.style.setProperty(k, paleta[k]);
+    else raiz.style.removeProperty(k);
+  }
+}
+
+function actualizarMarca(marca) {
   app.marca = marca;
+  aplicarApariencia();
+}
+
+function aplicarApariencia() {
+  const modo = app.temaBorrador ?? modoVisual(app.marca?.tema_visual);
+  const fuente = modo === 'portada' ? portadaMostrada() : null;
+  if (apariencia?.modo === modo && apariencia.fuente === fuente) return;
+  const actual = apariencia = { modo, fuente };
+  aplicarPaleta(fuente ? 'original' : modo, MODOS_VISUALES[modo].paleta);
+  if (fuente) paletaDePortada(fuente).then(paleta => {
+    if (apariencia === actual && paleta) aplicarPaleta(modo, paleta);
+  });
+}
+
+const MARCA_INVALIDADA = Symbol('marca invalidada');
+const MS_SONDEO_MARCA = 15000;
+
+function programarLecturaMarca() {
+  if (!hayNube || document.hidden || app.relojMarca !== null) return;
+  app.relojMarca = setTimeout(() => {
+    app.relojMarca = null;
+    if (!document.hidden) cargarMarca({ legado: false });
+  }, MS_SONDEO_MARCA);
+}
+
+function suspenderLecturaMarca() {
+  ++app.versionMarca;
+  clearTimeout(app.relojMarca);
+  app.relojMarca = null;
+  if (app.vueltaMarcaHistorial?.evento) app.vueltaMarcaHistorial = null;
+}
+
+function reanudarLecturaMarca(evento) {
+  if (document.hidden) return;
+  const vuelta = app.vueltaMarcaHistorial;
+  if (vuelta && evento !== 'online') {
+    // Solo pageshow y visibilitychange forman el par del historial. La vuelta
+    // de la red debe poder sincronizar aunque uno de esos avisos no llegue.
+    if (vuelta.evento && vuelta.evento !== evento) {
+      app.vueltaMarcaHistorial = null;
+      return;
+    }
+    vuelta.evento = evento;
+  }
+  if (app.cargaMarca?.oculta && app.cargaMarca.version === app.versionMarca) ++app.versionMarca;
+  const modal = app.modal;
+  const pendiente = cargarMarca({ completa: Boolean(modal?.confirmarPortada) });
+  if (modal?.confirmarPortada) {
+    const confirmar = modal.confirmarPortada;
+    delete modal.confirmarPortada;
+    confirmar(pendiente);
+  }
+}
+
+function publicarMarcaLeida(datos) {
+  const anterior = app.marca;
+  const modoLeido = esModoVisual(datos.tema_visual) ? datos.tema_visual : null;
+  actualizarMarca({ ...anterior, ...datos,
+    tema_visual: modoLeido ?? anterior?.tema_visual });
+  // Si otro cliente ya confirmó la vista previa, no queda nada por guardar.
+  // Una escritura iniciada conserva su diálogo hasta recibir su respuesta.
+  const salida = app.salidaTema;
+  if (modoLeido && modoLeido === app.temaBorrador && !salida?.guardando) {
+    if (salida) terminarSalidaTema(salida);
+    else {
+      cambiarBorradorTema(null);
+      render();
+    }
+    return;
+  }
+  // Las partidas reciben únicamente la paleta CSS. El menú y Config sí
+  // muestran datos de marca en su HTML, y solo se repintan si cambian.
+  const vista = rutaActual().vista;
+  if ((vista === 'menu' && !app.editandoLema && !app.salidaTema
+      && (anterior?.lema !== app.marca.lema || anterior?.portada !== app.marca.portada))
+    || ((vista === 'config' || app.salidaTema) && app.visitaConfig
+      && modoVisual(anterior?.tema_visual) !== modoVisual(app.marca.tema_visual))) render();
+}
+
+function cargarMarca({ completa = false, legado = true } = {}) {
+  if (!hayNube || (document.hidden && !completa)) return;
+  const version = app.versionMarca;
+  if (app.cargaMarca) {
+    const carga = app.cargaMarca;
+    // Tras ocultarse o guardar, la respuesta en curso ya no sirve. Al terminar,
+    // la primera solicitud pide la marca y las demás comparten esa lectura.
+    if (carga.version !== version) return carga.pendiente.then(() => cargarMarca({ completa, legado }));
+    carga.completa ||= completa;
+    carga.legado ||= legado;
+    return carga.pendiente;
+  }
+  const carga = { version, completa, legado, oculta: document.hidden };
+  const vigente = () => version === app.versionMarca;
+  async function leerCompleta() {
+    const { marca, error } = await admin.marca();
+    if (!vigente()) return MARCA_INVALIDADA;
+    if (error || !marca) return;
+    app.marcaCompleta = true;
+    // La revisión de la consulta ligera no describe necesariamente estos
+    // bytes: la portada pudo cambiar entre una petición y la siguiente.
+    publicarMarcaLeida({ ...marca, portada_revision: marca.portada_revision });
+    return marca;
+  }
+  async function leer() {
+    if (carga.completa) return leerCompleta();
+    const { marca, error } = await admin.leerTemaVisual();
+    if (!vigente()) return MARCA_INVALIDADA;
+    if (carga.completa || (carga.legado && /^(?:Could not find the function public\.branding_get_tema_visual\b|error_http_404$)/.test(error))) {
+      return leerCompleta();
+    }
+    if (error || !esModoVisual(marca?.tema_visual)) return;
+    const { tema_visual, portada_revision } = marca;
+    const usaPortada = tema_visual === 'portada' || app.temaBorrador === 'portada';
+    if (usaPortada && portada_revision !== app.marca?.portada_revision) {
+      if (typeof portada_revision === 'string') return leerCompleta();
+      if (portada_revision === null) {
+        publicarMarcaLeida({ tema_visual, portada_revision, portada: null });
+        return;
+      }
+    }
+    publicarMarcaLeida({ tema_visual });
+  }
+  carga.pendiente = leer().finally(() => {
+    app.cargaMarca = null;
+    programarLecturaMarca();
+  });
+  app.cargaMarca = carga;
+  return carga.pendiente;
+}
+
+function releerMarcaConfirmada() {
+  ++app.versionMarca;
+  return cargarMarca({ completa: true });
+}
+
+addEventListener('online', () => reanudarLecturaMarca('online'));
+
+function avisarSalidaPagina(ev) {
+  ev.preventDefault();
+  ev.returnValue = true;
+}
+
+function cambiarBorradorTema(modo) {
+  if (Boolean(modo) !== Boolean(app.temaBorrador)) {
+    if (modo) addEventListener('beforeunload', avisarSalidaPagina);
+    else removeEventListener('beforeunload', avisarSalidaPagina);
+  }
+  app.temaBorrador = modo;
+  aplicarApariencia();
+}
+
+function pedirSalidaTema(continuar) {
+  if (!app.temaBorrador) return false;
+  app.salidaTema ??= { continuar };
   render();
+  return true;
+}
+
+function retenerSalidaTema() {
+  app.salidaTema ??= {};
+  app.salidaTema.comprometida = true;
+  render();
+}
+
+function terminarSalidaTema(salida) {
+  app.salidaTema = null;
+  cambiarBorradorTema(null);
+  if (salida.comprometida || app.hashVista !== location.hash) {
+    // Incluso si el destino repite el hash, se trata de una visita nueva.
+    terminarVisita();
+    app.hashVista = null;
+    render();
+  } else {
+    salida.continuar();
+    // Un Atrás sin entrada anterior no genera hashchange.
+    render();
+  }
+}
+
+async function guardarTemaVisual(salida) {
+  const modo = app.temaBorrador;
+  const clave = app.adminClave;
+  if (!modo || !clave || salida.guardando) return;
+  salida.guardando = true;
+  salida.error = null;
+  render();
+  try {
+    const { marca, error } = await admin.cambiarTemaVisual(clave, modo);
+    if (app.salidaTema !== salida) {
+      // Salir del documento no deshace una petición ya enviada.
+      if (!error) await releerMarcaConfirmada();
+      return;
+    }
+    if (error || marca?.ok !== true || marca.tema_visual !== modo) {
+      salida.error = error ? traducirError(error) : 'No se pudo confirmar el tema visual.';
+      return;
+    }
+    ++app.versionMarca;
+    actualizarMarca({ ...app.marca, tema_visual: marca.tema_visual });
+    terminarSalidaTema(salida);
+    if (modo === 'portada') cargarMarca({ legado: false });
+  } finally {
+    salida.guardando = false;
+    if (app.salidaTema === salida) render();
+  }
 }
 
 /** Carga los temas del servidor y refresca la pantalla. */
@@ -2475,7 +2741,10 @@ async function guardarLema(lema, clave, solicitud) {
     render();
     return false;
   }
-  if (marca) app.marca = { ...(app.marca || {}), lema: (lema || '').trim() || null };
+  if (marca) {
+    ++app.versionMarca;
+    actualizarMarca({ ...app.marca, lema: (lema || '').trim() || null });
+  }
   app.editandoLema = null;
   app.lemaSenalado = false;
   app.marcaPendiente = null;
@@ -2551,7 +2820,10 @@ async function aplicarImagen(archivo, clave) {
 
   if (!sigue()) return;
   const { error } = await admin.cambiarPortada(clave, convertida.html);
-  if (!sigue()) return;
+  if (!sigue()) {
+    if (!error) await releerMarcaConfirmada();
+    return;
+  }
   if (error) {
     app.modal = null;
     // Si el servidor la rechazó, se dice qué pasó. La app ya convirtió, así
@@ -2560,13 +2832,29 @@ async function aplicarImagen(archivo, clave) {
     return;
   }
 
-  // Guardado con éxito: se relee de donde se guardó, que es la regla. No se
-  // da por hecho que el valor en memoria es el que quedó en la base.
-  app.marca = { ...(app.marca || {}), portada: convertida.html };
-  app.marcaCargada = true;
-  app.modal = null;
-  app.marcaPendiente = null;
-  ponerAviso('ok', 'Imagen cambiada con éxito.', 4000);
+  // El RPC devuelve el tamaño, no los píxeles guardados. La misma lectura
+  // pública que alimenta el menú confirma la fuente para la paleta.
+  async function confirmarPortada(lectura) {
+    let marca = await lectura;
+    while (sigue() && marca === MARCA_INVALIDADA) {
+      // Si sigue oculta, la reanudación hará la lectura y la compartirá con
+      // este modal. Al cancelar el modal también se descarta la confirmación.
+      if (document.hidden) {
+        proceso.confirmarPortada = confirmarPortada;
+        return;
+      }
+      marca = await cargarMarca({ completa: true });
+    }
+    if (!sigue()) return;
+    app.modal = null;
+    if (!marca?.portada) {
+      ponerAviso('error', 'No se pudo confirmar la imagen guardada.');
+      return;
+    }
+    app.marcaPendiente = null;
+    ponerAviso('ok', 'Imagen cambiada con éxito.', 4000);
+  }
+  await confirmarPortada(releerMarcaConfirmada());
 }
 
 /** Los errores de la conversión, dichos como los diría una persona. */
@@ -2724,6 +3012,8 @@ function validarVisita(vista, clave) {
 }
 
 function terminarVisita() {
+  app.salidaTema = null;
+  if (app.temaBorrador) cambiarBorradorTema(null);
   app.modal = null;
   app.vistaPendiente = null;
   app.adminError = null;
@@ -2754,13 +3044,16 @@ function terminarVisita() {
   }
 }
 
-function render() {
-  if (app.hashVista !== location.hash) {
+function render({ leerMarca = true } = {}) {
+  const retenida = Boolean(app.salidaTema);
+  const cambioDeRuta = !retenida && app.hashVista !== location.hash;
+  const primeraEntrada = app.hashVista === null;
+  if (cambioDeRuta) {
     if (app.hashVista !== null) terminarVisita();
     app.hashVista = location.hash;
     app.visita = {};
   }
-  let { vista } = rutaActual();
+  let { vista } = retenida ? { vista: 'config' } : rutaActual();
   const guardada = vista === 'host' && hayNube && !app.host ? leerSalaHost() : null;
 
   /*
@@ -2838,7 +3131,10 @@ function render() {
         hayClave: app.claveConfigurada === true,
         salas: app.salasAbiertas,
         cargando: app.cargandoSalas,
-        errorSalas: app.errorSalas
+        errorSalas: app.errorSalas,
+        temaVisual: modoVisual(app.marca?.tema_visual),
+        temaBorrador: app.temaBorrador,
+        decidiendoSalida: retenida
       });
       break;
     default:      html = vistaMenu();
@@ -2846,7 +3142,8 @@ function render() {
 
   // El modal se dibuja ENCIMA de la vista, sin reemplazarla: así al
   // cerrarlo no se pierde lo que el usuario estaba escribiendo debajo.
-  if (app.modal && app.modal.para !== 'cerrar-salas') html += modalActivo();
+  if (retenida) html += modalSalidaTemaVisual(app.salidaTema);
+  else if (app.modal && app.modal.para !== 'cerrar-salas') html += modalActivo();
 
   /*
    * LAS CONFIRMACIONES TAMBIÉN VAN AQUÍ, UNA SOLA VEZ.
@@ -2857,9 +3154,9 @@ function render() {
    * cambiaba el estado y no aparecía nada. Aquí, encima de cualquier vista,
    * funcionan en todas y solo hay un sitio que recordar.
    */
-  if (app.confirmar === 'terminar') html += modalConfirmarCierre();
-  if (app.confirmar === 'sala') html += modalCerrarSala();
-  if (app.modal?.para === 'cerrar-salas' && (app.confirmar === 'sala-config' || app.confirmar === 'salas-todas')) {
+  if (!retenida && app.confirmar === 'terminar') html += modalConfirmarCierre();
+  if (!retenida && app.confirmar === 'sala') html += modalCerrarSala();
+  if (!retenida && app.modal?.para === 'cerrar-salas' && (app.confirmar === 'sala-config' || app.confirmar === 'salas-todas')) {
     html += modalCerrarSalaConfig(app.modal);
   }
 
@@ -2931,12 +3228,10 @@ function render() {
     cargarTemas();
   }
 
-  // La marca del menú (el lema y la portada) se pide una vez, al pasar por el
-  // menú. La bandera evita el bucle: si la consulta vuelve vacía, render() no
-  // debe volver a pedirla, porque se llamaría a sí mismo sin fin.
-  if (vista === 'menu' && hayNube && !app.marcaCargada) {
-    app.marcaCargada = true;
-    cargarMarca();
+  // Es pública y global: también se lee si el enlace abre directamente el
+  // televisor o un juego. Config pide una lectura por entrada, no por render.
+  if (leerMarca && (primeraEntrada || (cambioDeRuta && (vista === 'config' || vista === 'menu')))) {
+    cargarMarca({ completa: vista === 'menu' && !app.marcaCompleta && !document.hidden });
   }
 
   /*
@@ -2946,7 +3241,7 @@ function render() {
    *
    * `clavePreguntada` corta el bucle: sin ella, una consulta que vuelve vacia
    * dejaria `claveConfigurada` en null y render() se llamaria a si mismo sin
-   * fin. Es el mismo cuidado que ya tiene `marcaCargada`.
+   * fin.
    */
   if (hayNube && !app.clavePreguntada) {
     app.clavePreguntada = true;
@@ -3125,6 +3420,15 @@ document.addEventListener('click', async ev => {
     return;
   }
 
+  if (app.salidaTema) {
+    const salida = app.salidaTema;
+    if (salida.guardando) return;
+    const accion = ev.target.closest('[data-accion]')?.dataset.accion;
+    if (accion === 'confirmar-tema-visual') await guardarTemaVisual(salida);
+    else if (accion === 'descartar-tema-visual') terminarSalidaTema(salida);
+    return;
+  }
+
   const elNav = ev.target.closest('[data-ir]');
   if (elNav) { ir(elNav.dataset.ir); return; }
 
@@ -3179,6 +3483,24 @@ document.addEventListener('click', async ev => {
     }
 
     /* --- marca del menú: la imagen --- */
+    case 'tema-visual': {
+      const { modo } = el.dataset;
+      if (!hayNube || rutaActual().vista !== 'config' || !app.visitaConfig
+        || !app.adminClave || app.claveConfigurada !== true || app.modal || !esModoVisual(modo)) break;
+      cambiarBorradorTema(modo === modoVisual(app.marca?.tema_visual) ? null : modo);
+      if (app.temaBorrador === 'portada') cargarMarca({ legado: false });
+      render();
+      break;
+    }
+
+    case 'atras-config':
+    case 'recargar-config': {
+      if (rutaActual().vista !== 'config') break;
+      const continuar = accion === 'atras-config' ? () => history.back() : () => location.reload();
+      if (!pedirSalidaTema(continuar)) continuar();
+      break;
+    }
+
     case 'cambiar-portada': {
       app.modal = { tipo: 'clave', para: 'portada' };
       app.adminError = null;
@@ -4042,7 +4364,7 @@ document.addEventListener('keydown', ev => {
       document.querySelector('[data-accion="tv-transmitir"]')?.click();
     }
   }
-  if (ev.key === 'Escape' && app.confirmar) {
+  if (ev.key === 'Escape' && app.confirmar && !app.salidaTema) {
     if (app.modal?.para === 'cerrar-salas') descartarModalAdmin();
     else app.confirmar = null;
     render();
@@ -4058,14 +4380,20 @@ document.addEventListener('keydown', ev => {
  * sondeo: si la pestaña se va con el sondeo vivo, la siguiente se encuentra
  * dos y la anterior sigue consultando desde una pantalla que ya no existe.
  */
-addEventListener('pagehide', () => {
+addEventListener('pagehide', ev => {
+  suspenderLecturaMarca();
+  app.vueltaMarcaHistorial = ev.persisted ? { evento: null } : null;
   app.tv?.parar();
   app.tv = null;
   terminarVisita();
   app.hashVista = null;
   app.visita = null;
 });
-addEventListener('pageshow', ev => { if (ev.persisted) render(); });
+addEventListener('pageshow', ev => {
+  if (!ev.persisted) return;
+  render({ leerMarca: false });
+  reanudarLecturaMarca('pageshow');
+});
 (function iniciar() {
   // El juego elegido se restaura antes que cualquier otra cosa: el menú y el
   // panel del presentador se dibujan según esto, así que tiene que estar
@@ -4217,6 +4545,7 @@ document.addEventListener('submit', async ev => {
   const form = ev.target.closest('[data-form]');
   if (!form) return;
   ev.preventDefault();
+  if (app.salidaTema) return;
 
   const datos = new FormData(form);
   const tipo = form.dataset.form;

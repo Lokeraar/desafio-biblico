@@ -600,6 +600,12 @@ perform public.t_assert(v_marca->>'lema' is null,
   'sin cambios, el lema es null (manda el texto del código)');
 perform public.t_assert(v_marca->>'portada' is null,
   'sin cambios, no hay portada guardada (manda el archivo del proyecto)');
+perform public.t_assert(public.branding_get_tema_visual() is not distinct from
+  '{"tema_visual":"original","portada_revision":null}'::jsonb,
+  'sin portada, la lectura ligera pública trae solo tema y revisión nula');
+perform public.t_assert(v_marca is not distinct from
+  '{"lema":null,"portada":null,"portada_bytes":null,"tema_visual":"original","portada_revision":null}'::jsonb,
+  'sin portada, la lectura completa también trae la revisión nula');
 
 -- Clave incorrecta: no escribe. Se prueba sobre el lema, que es lo barato.
 update public.admin_config set failed_attempts = 0, locked_until = null where id = true;
@@ -703,6 +709,106 @@ end;
 -- Dejar la clave como estaba: las pruebas anteriores no dependían de ella,
 -- pero una corrida futura que lea `admin_config` no debe encontrar basura.
 update public.admin_config set failed_attempts = 0, locked_until = null where id = true;
+
+-- =====================================================================
+-- 16. Tema visual de la marca compartida
+-- =====================================================================
+raise notice '';
+raise notice '=== 16. Tema visual ===';
+
+declare
+  v_modo text;
+  v_resultado jsonb;
+  v_guardado jsonb;
+  v_ligero jsonb;
+  v_revision text;
+  v_revision_nueva text;
+  v_restantes int;
+begin
+  set local role anon;
+  v_ligero := public.branding_get_tema_visual();
+  reset role;
+  v_revision := v_ligero->>'portada_revision';
+  perform public.t_assert(v_revision <> '' and v_ligero is not distinct from jsonb_build_object(
+    'tema_visual', 'original', 'portada_revision', v_revision),
+    'anon lee sin clave únicamente el tema y una revisión de la portada sin imagen');
+  set local role authenticated;
+  v_resultado := public.branding_get_tema_visual();
+  reset role;
+  perform public.t_assert(v_resultado is not distinct from v_ligero,
+    'authenticated recibe el mismo contrato ligero');
+  perform public.t_assert(public.branding_get() is not distinct from jsonb_build_object(
+    'lema', null, 'portada', v_webp, 'portada_bytes', 16, 'tema_visual', 'original',
+    'portada_revision', v_revision),
+    'el tema predeterminado es original y la lectura completa empareja la portada con la revisión');
+
+  perform public.t_assert(public.branding_set_lema(v_clave, 'Romanos') is not distinct from
+    '{"ok":true,"lema":"Romanos"}'::jsonb, 'el lema conserva su respuesta');
+
+  foreach v_modo in array array['noche', 'bosque', 'terracota', 'portada', 'original'] loop
+    v_resultado := public.branding_set_tema_visual(v_clave, v_modo);
+    v_guardado := public.branding_get();
+    perform public.t_assert(v_resultado is not distinct from jsonb_build_object(
+      'ok', true, 'tema_visual', v_guardado->>'tema_visual') and
+      v_guardado is not distinct from jsonb_build_object(
+        'tema_visual', v_modo, 'lema', 'Romanos', 'portada', v_webp, 'portada_bytes', 16,
+        'portada_revision', v_revision) and
+      public.branding_get_tema_visual() is not distinct from jsonb_build_object(
+        'tema_visual', v_modo, 'portada_revision', v_revision),
+      format('el modo %s se guarda, se devuelve y no cambia el lema, la portada ni su revisión', v_modo));
+  end loop;
+
+  perform public.branding_set_tema_visual(v_clave, 'noche');
+  v_guardado := public.branding_get();
+  v_restantes := (public.admin_key_status()->>'restantes')::int;
+  foreach v_modo in array array[null, '', 'Noche', ' noche ', 'otro']::text[] loop
+    v_err := null;
+    begin
+      perform public.branding_set_tema_visual(v_clave, v_modo);
+    exception when sqlstate 'P0001' then
+      v_err := sqlerrm;
+    end;
+    perform public.t_assert(v_err = 'tema_visual_invalido'
+      and public.branding_get() is not distinct from v_guardado
+      and (public.admin_key_status()->>'restantes')::int = v_restantes,
+      format('el modo %L se rechaza sin cambiar la marca ni gastar un intento', v_modo));
+  end loop;
+
+  v_err := null;
+  begin
+    perform public.branding_set_tema_visual('0000', 'bosque');
+  exception when sqlstate 'P0001' then
+    v_err := sqlerrm;
+  end;
+  perform public.t_assert(v_err = 'clave_incorrecta'
+    and public.branding_get() is not distinct from v_guardado
+    and (public.admin_key_status()->>'restantes')::int = v_restantes - 1,
+    'una clave incorrecta no cambia la marca y cuenta en el candado existente');
+
+  perform public.branding_set_portada(v_clave, 'data:image/webp;base64,' ||
+    left(v_webp, 4) || E'\n' || substr(v_webp, 5));
+  perform public.t_assert(public.branding_get_tema_visual() is not distinct from jsonb_build_object(
+    'tema_visual', 'noche', 'portada_revision', v_revision)
+    and public.branding_get()->>'portada_revision' = v_revision,
+    'volver a guardar los mismos bytes con otro formato de base64 conserva la revisión');
+
+  v_webp := encode('\x524946461c0000005745425056503821'::bytea, 'base64');
+  v_resultado := public.branding_set_portada(v_clave, v_webp);
+  v_ligero := public.branding_get_tema_visual();
+  v_revision_nueva := v_ligero->>'portada_revision';
+  v_guardado := v_guardado || jsonb_build_object('portada', v_webp, 'portada_revision', v_revision_nueva);
+  perform public.t_assert(v_resultado is not distinct from '{"ok":true,"portada_bytes":16}'::jsonb
+    and v_revision_nueva <> v_revision and v_ligero is not distinct from jsonb_build_object(
+      'tema_visual', 'noche', 'portada_revision', v_revision_nueva)
+    and public.branding_get() is not distinct from v_guardado,
+    'cambiar bytes sin cambiar el tamaño actualiza la misma revisión en ambas lecturas y conserva el tema');
+  perform public.branding_set_lema(v_clave, null);
+  perform public.t_assert(public.branding_get() is not distinct from
+    (v_guardado || '{"lema":null}'::jsonb)
+    and public.branding_get_tema_visual() is not distinct from v_ligero,
+    'cambiar el lema conserva el tema visual y la revisión');
+  perform public.branding_set_tema_visual(v_clave, 'original');
+end;
 
 -- =====================================================================
 -- 17. Completar el versículo
