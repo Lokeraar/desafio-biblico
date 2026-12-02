@@ -2493,11 +2493,17 @@ function aplicarApariencia() {
 const MARCA_INVALIDADA = Symbol('marca invalidada');
 const MS_SONDEO_MARCA = 15000;
 
+function faltaMarcaCompletaDelMenu(vista = rutaActual().vista) {
+  // Una paleta fija puede llegar sin lema ni portada. Hasta que el Menú
+  // reciba la marca completa, una lectura fallida no da por hecha la carga.
+  return vista === 'menu' && !app.salidaTema && !app.marcaCompleta && !document.hidden;
+}
+
 function programarLecturaMarca() {
   if (!hayNube || document.hidden || app.relojMarca !== null) return;
   app.relojMarca = setTimeout(() => {
     app.relojMarca = null;
-    if (!document.hidden) cargarMarca({ legado: false });
+    if (!document.hidden) cargarMarca({ completa: faltaMarcaCompletaDelMenu(), legado: false });
   }, MS_SONDEO_MARCA);
 }
 
@@ -2522,7 +2528,7 @@ function reanudarLecturaMarca(evento) {
   }
   if (app.cargaMarca?.oculta && app.cargaMarca.version === app.versionMarca) ++app.versionMarca;
   const modal = app.modal;
-  const pendiente = cargarMarca({ completa: Boolean(modal?.confirmarPortada) });
+  const pendiente = cargarMarca({ completa: Boolean(modal?.confirmarPortada) || faltaMarcaCompletaDelMenu() });
   if (modal?.confirmarPortada) {
     const confirmar = modal.confirmarPortada;
     delete modal.confirmarPortada;
@@ -3231,7 +3237,7 @@ function render({ leerMarca = true } = {}) {
   // Es pública y global: también se lee si el enlace abre directamente el
   // televisor o un juego. Config pide una lectura por entrada, no por render.
   if (leerMarca && (primeraEntrada || (cambioDeRuta && (vista === 'config' || vista === 'menu')))) {
-    cargarMarca({ completa: vista === 'menu' && !app.marcaCompleta && !document.hidden });
+    cargarMarca({ completa: faltaMarcaCompletaDelMenu(vista) });
   }
 
   /*

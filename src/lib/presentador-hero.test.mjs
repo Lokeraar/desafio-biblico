@@ -1099,6 +1099,47 @@ try {
   t(previaGuardado && escrituraSigue && location.hash === '#/menu' && !decidir() && !await avisoNativo()
     && temaRaiz === 'noche' && escriturasVisuales.length === antesCoincidencia + 1,
     'la coincidencia no sustituye una escritura iniciada: la salida espera su respuesta');
+
+  for (const caso of ['visible', 'oculta', 'fallo-red', 'fallo-sondeo']) {
+    await cerrarDocumento();
+    document.hidden = caso === 'oculta';
+    location.hash = '#/menu';
+    const marcaMenu = { tema_visual: 'bosque', lema: `Lema confirmado ${caso}`,
+      portada: 'UklGRm1lbnU=', portada_revision: 'menu' };
+    let falloInicial = caso.startsWith('fallo-');
+    const portadaPendiente = [];
+    leerMarca = () => falloInicial ? Promise.resolve({ error: 'sin_conexion' })
+      : new Promise(r => portadaPendiente.push(r));
+    leerTema = async () => ({ marca: { tema_visual: 'bosque', portada_revision: 'menu' } });
+    const completasAntes = lecturasMarca;
+    const ligerasAntes = lecturasLigeras;
+    const escriturasAntes = JSON.stringify([escriturasVisuales, escriturasPortada, [...almacen]]);
+    const menuCompleto = () => pantalla.innerHTML.includes(marcaMenu.lema) && portadaEnMenu(marcaMenu.portada);
+    await import(`../app.js?marca-menu=${caso}`);
+    await drenarTareas();
+    const completaAlAbrir = lecturasMarca === completasAntes + (caso === 'oculta' ? 0 : 1)
+      && lecturasLigeras === ligerasAntes && !menuCompleto();
+    if (caso === 'oculta') await cambiarVisibilidad(false);
+    if (falloInicial) {
+      falloInicial = false;
+      if (caso === 'fallo-sondeo') await tickMarca();
+    }
+    await emitir('online');
+    const completasEsperadas = completasAntes + (caso.startsWith('fallo-') ? 2 : 1);
+    const sinDuplicar = portadaPendiente.length === 1 && lecturasMarca === completasEsperadas
+      && lecturasLigeras === ligerasAntes;
+    portadaPendiente.shift()?.({ marca: marcaMenu });
+    await drenarTareas();
+    t(completaAlAbrir && sinDuplicar && menuCompleto() && temaRaiz === 'bosque'
+      && JSON.stringify([escriturasVisuales, escriturasPortada, [...almacen]]) === escriturasAntes,
+      `Menú (${caso}): carga una sola marca completa vigente, muestra lema y portada, y no escribe`);
+    if (caso === 'visible') {
+      await tickMarca();
+      t(menuCompleto() && temaRaiz === 'bosque' && lecturasMarca === completasEsperadas
+        && lecturasLigeras === ligerasAntes + 1,
+        'Menú con marca completa: vuelve al sondeo ligero sin perder lema ni portada');
+    }
+  }
 } finally {
   dobles.deregister();
   globalThis.setTimeout = relojReal;
