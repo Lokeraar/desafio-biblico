@@ -3560,10 +3560,12 @@ label:has(> .ayuda) > .rotulo-campo {
  * decir 337 de desborde. Los tres campos iban uno debajo de otro y cada uno
  * mide 108 px con su etiqueta.
  *
- * Acostado hay ancho de sobra y alto de menos: los campos pasan a dos columnas
- * y el formulario entra sin scroll.
+ * Acostado, los tres campos comparten una fila para ahorrar altura.
+ * En vertical conservan su orden y cada campo usa todo el ancho del cuerpo.
  */
 .form-sala {
+  /* Este ancho solo se hereda en los campos, no en el botón del pie. */
+  --ancho-form: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3574,6 +3576,8 @@ label:has(> .ayuda) > .rotulo-campo {
 .form-sala > * { min-width: 0; }
 
 @media (min-aspect-ratio: 1/1) {
+  .host-config > p.tenue { max-width: 34ch; }
+
   .form-sala {
     display: grid;
     /* El tema manda: es lo que decide si se puede crear la sala. Los otros dos
@@ -3583,10 +3587,6 @@ label:has(> .ayuda) > .rotulo-campo {
     justify-items: stretch;
     gap: .8rem;
   }
-
-  /* En rejilla, los campos ya no llevan su `max-width` de formulario: cada uno
-     ocupa su columna. */
-  .form-sala .campo { max-width: 100% !important; }
 }
 
 /*

@@ -1191,7 +1191,7 @@ function vistaHost() {
       </div>
       <main class="crecer columna centro host-config">
         <h1>Panel del presentador</h1>
-        <p class="tenue" style="text-align:center; max-width:34ch">
+        <p class="tenue">
           Crea la sala. Los participantes entrarán con un código.
         </p>
 
