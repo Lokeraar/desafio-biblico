@@ -690,8 +690,6 @@ export function vistaConfig({
   return `
     <div class="fila envolver acciones-config"${decidiendoSalida ? ' inert' : ''}>
       <button class="boton boton-secundario" data-ir="menu">Menú</button>
-      <button class="boton boton-secundario" data-accion="atras-config">← Atrás</button>
-      <button class="boton boton-secundario" data-accion="recargar-config">Recargar</button>
     </div>
     <main class="crecer columna centro config-entrada"${decidiendoSalida ? ' inert' : ''}>
       <h1>⚙️ Configuraciones</h1>

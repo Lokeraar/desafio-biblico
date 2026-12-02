@@ -218,7 +218,6 @@ const tintes = rgb => tonoConsumido('.juego-card .icono', 'background') === `rgb
 let temaRaiz;
 let responderTema;
 const muestrasPortada = [];
-let recargas = 0;
 const historial = [];
 let indiceHistorial;
 const moverHistorial = async (key, cancelable = true) => {
@@ -246,7 +245,6 @@ Object.assign(globalThis, {
   window: { addEventListener: escuchar }, addEventListener: escuchar,
   removeEventListener: (tipo, fn) => { eventos[tipo] = (eventos[tipo] ?? []).filter(f => f !== fn); },
   navigation: { addEventListener: escuchar, traverseTo: clave => ({ finished: moverHistorial(clave) }) },
-  history: { back: () => moverHistorial(historial[indiceHistorial - 1]?.key) },
   document: {
     hidden: false,
     documentElement: {
@@ -265,7 +263,7 @@ Object.assign(globalThis, {
     }) : ({ style: {}, addEventListener() {}, click() {} }),
     addEventListener: escuchar, body: { classList: { toggle() {} }, appendChild() {} }
   },
-  location: { hash: '#/host', origin: 'https://ejemplo.invalid', pathname: '/', reload: () => { recargas++; } },
+  location: { hash: '#/host', origin: 'https://ejemplo.invalid', pathname: '/' },
   localStorage: {
     getItem: k => almacen.get(k) ?? null, setItem: (k, v) => almacen.set(k, v),
     removeItem: k => almacen.delete(k)
@@ -712,7 +710,6 @@ try {
   if (modal() === 'acceso') await resolver(null);
 
   const escriturasAntesDeDescartar = escriturasVisuales.length;
-  const volverAConfig = async () => { await hash('config'); if (modal() === 'acceso') await resolver(null); };
   const prepararHistorial = () => {
     historial.splice(0, historial.length, { key: 'menu', hash: '#/menu' },
       { key: 'sala', hash: '#/join?c=B73WS' }, { key: 'config', hash: '#/config' });
@@ -741,22 +738,15 @@ try {
   t(indiceHistorial === 1 && modal() === 'acceso' && !configVisible(),
     'Atrás hacia otra entrada con el mismo hash también cierra la visita sin tocar el historial');
   if (modal() === 'acceso') await resolver(null);
-  prepararHistorial();
+  const soloMenuEnBarraConfig = () => {
+    const barra = pantalla.innerHTML.match(/<div\b[^>]*\bacciones-config\b[^>]*>([\s\S]*?)<\/div>/)?.[1];
+    const botones = [...(barra ?? '').matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)];
+    return botones.length === 1 && botones[0][1].includes('data-ir="menu"') && botones[0][2].trim() === 'Menú';
+  };
+  t(configVisible() && soloMenuEnBarraConfig(), 'Menú es el único botón de navegación al entrar a Configuración');
   await clic('tema-visual', { modo: 'terracota' });
-  const atrasApp = clic('atras-config');
-  await atrasApp;
-  t(decidir() && configVisible() && indiceHistorial === 2, 'Atrás de la app pide decidir antes de mover el historial');
-  await clic('descartar-tema-visual');
-  t(indiceHistorial === 1 && location.hash === '#/join?c=B73WS' && escriturasVisuales.length === escriturasAntesDeDescartar,
-    'Atrás de la app vuelve al destino real sin escribir al descartar');
-  await volverAConfig();
-  await clic('tema-visual', { modo: 'terracota' });
-  await clic('recargar-config');
-  t(decidir() && configVisible() && recargas === 0, 'Recargar interno espera la decisión');
-  await clic('descartar-tema-visual');
-  t(recargas === 1 && temaRaiz === 'original' && !await avisoNativo()
-    && escriturasVisuales.length === escriturasAntesDeDescartar, 'Recargar interno descarta y recarga sin aviso ni escritura');
-  await clic('tema-visual', { modo: 'terracota' });
+  t(configVisible() && seleccionado('terracota') && soloMenuEnBarraConfig(),
+    'Menú sigue siendo el único botón de navegación con un tema en vista previa');
   t(await avisoNativo() && configVisible() && escriturasVisuales.length === escriturasAntesDeDescartar,
     'cancelar la salida externa conserva la vista previa sin guardar');
   await emitir('pagehide', { persisted: true });

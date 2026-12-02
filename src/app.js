@@ -3499,14 +3499,6 @@ document.addEventListener('click', async ev => {
       break;
     }
 
-    case 'atras-config':
-    case 'recargar-config': {
-      if (rutaActual().vista !== 'config') break;
-      const continuar = accion === 'atras-config' ? () => history.back() : () => location.reload();
-      if (!pedirSalidaTema(continuar)) continuar();
-      break;
-    }
-
     case 'cambiar-portada': {
       app.modal = { tipo: 'clave', para: 'portada' };
       app.adminError = null;
