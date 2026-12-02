@@ -3100,6 +3100,15 @@ async function cerrarYSalir({ aMenu = true } = {}) {
   return { error: null };
 }
 
+function descartarModalAdmin() {
+  if (app.modal?.para === 'cerrar-salas') app.confirmar = null;
+  app.claveTemas = null;
+  app.marcaPendiente = null;
+  app.modal = null;
+  app.adminError = null;
+  app.editarPregunta = null;
+}
+
 /* ------------------------------------------------------------------ */
 /* Acciones                                                            */
 /* ------------------------------------------------------------------ */
@@ -3191,12 +3200,7 @@ document.addEventListener('click', async ev => {
     }
 
     case 'cerrar-admin': {
-      if (app.modal?.para === 'cerrar-salas') app.confirmar = null;
-      app.claveTemas = null;
-      app.marcaPendiente = null;
-      app.modal = null;
-      app.adminError = null;
-      app.editarPregunta = null;
+      descartarModalAdmin();
       /*
        * SALIR DE LA PUERTA TIENE QUE DEJAR SALIR.
        *
@@ -4039,7 +4043,8 @@ document.addEventListener('keydown', ev => {
     }
   }
   if (ev.key === 'Escape' && app.confirmar) {
-    app.confirmar = null;
+    if (app.modal?.para === 'cerrar-salas') descartarModalAdmin();
+    else app.confirmar = null;
     render();
   }
 });

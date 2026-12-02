@@ -360,6 +360,23 @@ try {
       await pendiente;
     } else await clic('cancelar-confirmar');
     t(!modal() && cierresConfig.length === antes, `${abrir}: cancelar no manda el cierre`);
+
+    await clic(abrir, { codigo: 'B73WS' });
+    const comprobaciones = llamadas.comprobar;
+    const salaAntes = almacen.get(claveHost);
+    const pendienteEscape = enviar();
+    const inicioValidacion = llamadas.comprobar === comprobaciones + 1;
+    const configAbierta = () => location.hash === '#/config' && !modal()
+      && pantalla.innerHTML.includes('<h1>⚙️ Configuraciones</h1>')
+      && pantalla.innerHTML.includes(`data-accion="${abrir}"`);
+    await emitir('keydown', { key: 'Escape' });
+    t(inicioValidacion && configAbierta() && cierresConfig.length === antes,
+      `${abrir}: Escape quita la confirmación pendiente y mantiene Config abierta`);
+    if (inicioValidacion) validar({ error: null });
+    await pendienteEscape;
+    t(configAbierta() && cierresConfig.length === antes && almacen.get(claveHost) === salaAntes,
+      `${abrir}: tras la respuesta tardía no hay RPC de cierre ni se pierde Config o la sala guardada`);
+
     await clic(abrir, { codigo: 'B73WS' });
     if (pideClave) await resolver('clave_incorrecta', '0000');
     t(pantalla.innerHTML.includes('La clave no es correcta.') && cierresConfig.length === antes,
@@ -480,6 +497,18 @@ try {
       : 'al saber que no hay clave se libera el modal y se crea una sola sala');
     if (!cancelar) {
       const cierres = llamadas.cerrar;
+      for (const [pedir, confirmar] of [
+        ['pedir-cerrar-sala', 'confirmar-cerrar-sala'],
+        ['pedir-terminar', 'confirmar-terminar']
+      ]) {
+        const confirmacionVisible = () => pantalla.innerHTML.includes(`data-accion="${confirmar}"`);
+        await clic(pedir);
+        const estabaVisible = confirmacionVisible();
+        await emitir('keydown', { key: 'Escape' });
+        t(estabaVisible && !confirmacionVisible() && location.hash === '#/host'
+          && llamadas.cerrar === cierres && almacen.has(claveHost),
+          `${pedir}: Escape sigue quitando la confirmación normal sin salir del panel`);
+      }
       await clic('pedir-cerrar-sala');
       await clic('confirmar-cerrar-sala');
       t(location.hash === '#/menu' && llamadas.cerrar === cierres + 1 && !almacen.has(claveHost),
