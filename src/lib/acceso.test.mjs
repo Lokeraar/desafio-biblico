@@ -143,5 +143,17 @@ t(resolverPuerta({ ...MENU, vista: 'config', claveConfigurada: null }).permite =
 t(resolverPuerta({ ...MENU, vista: 'config', hayNube: false }).permite === true,
   'sin nube la puerta no se aplica: el modo local conserva su panel');
 
+const recuperacion = { ...MENU, vista: 'host', claveConfigurada: true, recuperaHost: true };
+const hostBloqueado = resolverPuerta(recuperacion);
+t(!hostBloqueado.permite && hostBloqueado.vista === 'menu' && hostBloqueado.vistaPendiente === 'host'
+    && hostBloqueado.modal?.para === 'acceso',
+  'una sala guardada pide la clave antes de restaurar el panel');
+t(!resolverPuerta({ ...recuperacion, adminClave: '4321' }).permite,
+  'la clave de la visita a Config no autoriza recuperar una sala');
+t(resolverPuerta({ ...recuperacion, hostAutorizado: true }).permite,
+  'los renders de una recuperación autorizada no piden otra clave');
+t(resolverPuerta({ ...recuperacion, claveConfigurada: false }).permite,
+  'sin clave configurada la sala se puede recuperar sin pedirla');
+
 console.log(`\nRESULTADO: ${ok} correctas, ${fail} fallas`);
 if (fail) process.exit(1);

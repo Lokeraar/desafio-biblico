@@ -17,8 +17,8 @@
 /** Lo que puede pasar al pulsar «Crear sala». */
 export const AL_CREAR = {
   SIN_TEMA: 'sin-tema',        // falta elegir tema: se avisa y no se pide clave
-  PEDIR_CLAVE: 'pedir-clave',  // hay tema pero no clave en la sesión
-  CREAR: 'crear'               // hay tema y clave: se crea
+  PEDIR_CLAVE: 'pedir-clave',  // hay tema y la acción está protegida
+  CREAR: 'crear'               // hay tema y no se necesita clave
 };
 
 /**
@@ -28,20 +28,19 @@ export const AL_CREAR = {
  *   1. Sin tema no se pide la clave. Pedir una llave para después decir «te
  *      falta el tema» hace escribir la clave para nada, y encima gasta un
  *      intento del candado si se teclea mal.
- *   2. Con tema y sin clave, se pide la clave.
- *   3. Con las dos, se crea.
+ *   2. Con tema y clave configurada (o todavía desconocida), se pide la clave.
+ *   3. Sin clave configurada o en modo local, se crea directamente.
  *
- * `adminClave` es la clave ya verificada en ESTA sesión: se pide una vez, no
- * en cada sala. Volver a pedirla sería pedir la misma llave dos veces para la
- * misma puerta.
+ * Una clave de otra acción no autoriza una creación nueva. El modal ejecuta
+ * directamente la acción que acaba de validar, sin volver a esta decisión.
  *
  * @param {object} estado
- * @param {string|null} estado.temaElegido  id del tema, o null si no hay
- * @param {string|null} estado.adminClave   clave verificada en la sesión, o null
+ * @param {string|null} estado.temaElegido id del tema, o null si no hay
+ * @param {boolean} [estado.requiereClave] false solo si se sabe que no hace falta
  * @returns {string} uno de `AL_CREAR`
  */
-export function decidirCrearSala({ temaElegido = null, adminClave = null } = {}) {
+export function decidirCrearSala({ temaElegido = null, requiereClave = true } = {}) {
   if (!temaElegido) return AL_CREAR.SIN_TEMA;
-  if (!adminClave) return AL_CREAR.PEDIR_CLAVE;
+  if (requiereClave) return AL_CREAR.PEDIR_CLAVE;
   return AL_CREAR.CREAR;
 }

@@ -8,7 +8,7 @@
      1. Sin tema no se crea, y NO se pide la clave (pedirla para después
         rechazar gasta un intento del candado sin motivo).
      2. Con tema y sin clave, se PIDE la clave.
-     3. Con clave ya verificada en la sesión, se crea sin volver a pedirla.
+     3. Una validación anterior no habilita una creación nueva.
 */
 import { decidirCrearSala, AL_CREAR } from './crear-sala.js';
 
@@ -34,8 +34,10 @@ t(decidirCrearSala({ temaElegido: 'abc' }) === AL_CREAR.PEDIR_CLAVE,
 
 console.log('\n=== crear sala: con tema y clave ===');
 
-t(decidirCrearSala({ temaElegido: 'abc', adminClave: '4321' }) === AL_CREAR.CREAR,
-  'con tema y clave -> crear');
+t(decidirCrearSala({ temaElegido: 'abc', adminClave: '4321' }) === AL_CREAR.PEDIR_CLAVE,
+  'con tema y clave de otra acción -> pedir-clave');
+t(decidirCrearSala({ temaElegido: 'abc', requiereClave: false }) === AL_CREAR.CREAR,
+  'sin clave configurada o en modo local, con tema -> crear');
 t(decidirCrearSala({ temaElegido: 'abc', adminClave: '' }) === AL_CREAR.PEDIR_CLAVE,
   'clave vacia cuenta como que no hay: pedir-clave');
 

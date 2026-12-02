@@ -114,6 +114,9 @@ function rutaActual() {
  */
 function ir(vista) {
   app.modal = null;
+  app.vistaPendiente = null;
+  app.claveTemas = null;
+  app.marcaPendiente = null;
   app.entradaRechazada = null;
   app.adminError = null;
   app.editarPregunta = null;
@@ -134,11 +137,20 @@ function ir(vista) {
 
      Por eso, cuando el hash no cambia, se repinta a mano. */
   const destino = '#/' + vista;
-  if (location.hash === destino) { render(); return; }
-  location.hash = destino;
+  if (location.hash !== destino) location.hash = destino;
+  render();
 }
 
-window.addEventListener('hashchange', render);
+window.addEventListener('hashchange', ev => {
+  // Si dos cambios se acumularon antes de pintar, salir y volver sigue
+  // siendo una visita nueva aunque el hash final sea el mismo.
+  if (ev.oldURL && ev.newURL && new URL(ev.oldURL).hash === app.hashVista
+      && new URL(ev.newURL).hash !== app.hashVista) {
+    terminarVisita();
+    app.hashVista = null;
+  }
+  render();
+});
 
 // Al girar o cambiar de tamaño cambia la escala a la que el navegador dibuja,
 // y con ella el tamaño real de la letra. Reajustar siempre.
@@ -288,8 +300,17 @@ const app = {
   // --- administración (temas y preguntas) ---
   temas: [],           // [{ id, name, questions }]
   temasCargados: false, // evita volver a pedir la lista en cada render
+  cargaTemas: null,     // identifica la consulta pública vigente
   temaElegido: null,   // id del tema de la partida
-  adminClave: null,    // clave maestra ya verificada en esta sesión
+  adminClave: null,    // clave exclusiva de esta visita a Configuración
+  visitaConfig: null,
+  claveTemas: null,     // válida solo mientras esté abierto el flujo de Temas
+  hashVista: null,
+  visita: null,
+  creandoSala: false,
+  hostAutorizado: false,
+  recuperacionHost: null,
+  salaHostEnMemoria: null,
   modal: null,         // { tipo, ...datos } o null
   adminError: null,    // mensaje de error dentro del modal
   preguntasTema: [],   // preguntas del tema abierto en el modal
@@ -321,7 +342,6 @@ const app = {
   salasAbiertas: null,
   cargandoSalas: false,
   errorSalas: null,
-  salaPorCerrar: null,   // codigo de la sala que espera confirmacion
   /* A que vista se queria entrar cuando se pidio la clave. Se guarda para
    * llevarla alli despues de acertar, en vez de dejar a la persona en el menu
    * teniendo que acordarse de donde iba. */
@@ -496,6 +516,14 @@ function leerJuego() {
   try {
     const guardado = localStorage.getItem(CLAVE_JUEGO);
     return VALIDOS.includes(guardado) ? guardado : null;
+  } catch { return null; }
+}
+
+function leerSalaHost() {
+  if (app.salaHostEnMemoria) return app.salaHostEnMemoria;
+  try {
+    const sala = JSON.parse(localStorage.getItem(CLAVE_HOST) || 'null');
+    return sala?.roomId && sala?.hostToken ? sala : null;
   } catch { return null; }
 }
 
@@ -1146,6 +1174,14 @@ function panelVersiculo(estado) {
     </main>`;
 }
 
+function vistaRecuperandoHost() {
+  return `${barraVolver()}
+    <main class="crecer columna centro">
+      <h1>Recuperar sala</h1>
+      ${avisoHTML() || '<p class="tenue">Conectando con la sala…</p>'}
+    </main>`;
+}
+
 function vistaHost() {
   const s = app.estado;
 
@@ -1532,10 +1568,12 @@ function modalConfirmarCierre() {
  */
 async function cargarSalas() {
   if (!app.adminClave) { app.salasAbiertas = null; app.cargandoSalas = false; return; }
+  const acceso = app.visitaConfig;
   app.cargandoSalas = true;
   app.errorSalas = null;
   render();
   const { salas, error } = await admin.salasAbiertas(app.adminClave);
+  if (acceso !== app.visitaConfig || rutaActual().vista !== 'config') return;
   app.cargandoSalas = false;
   if (error) {
     app.errorSalas = traducirError(error);
@@ -1546,81 +1584,53 @@ async function cargarSalas() {
   render();
 }
 
-/** Cierra UNA sala y vuelve a pedir la lista, porque el mundo cambio. */
-async function cerrarUnaSala(codigo) {
+/** Cierra la sala elegida o todas, con la clave recién validada para el cierre. */
+async function cerrarSalasConfig(codigo, clave) {
+  const acceso = app.visitaConfig;
   app.confirmar = null;
-  app.salaPorCerrar = null;
-  if (!codigo) { render(); return; }
-  const { error } = await admin.cerrarSalaPorCodigo(app.adminClave, codigo);
+  app.modal = null;
+  render();
+  const { resultado, error } = codigo
+    ? await admin.cerrarSalaPorCodigo(clave, codigo)
+    : await admin.cerrarTodasLasSalas(clave);
+  if (acceso !== app.visitaConfig || rutaActual().vista !== 'config') return;
   if (error) {
     ponerAviso('error', traducirError(error));
+  } else if (codigo) {
+    ponerAviso('ok', `La sala ${codigo} quedó cerrada.`);
   } else {
-    ponerAviso('ok', `La sala ${codigo} quedo cerrada.`);
-  }
-  app.salasAbiertas = null;
-  await cargarSalas();
-}
-
-/** Cierra TODAS las salas abiertas. */
-async function cerrarTodasLasSalasAhora() {
-  app.confirmar = null;
-  const { resultado, error } = await admin.cerrarTodasLasSalas(app.adminClave);
-  if (error) {
-    ponerAviso('error', traducirError(error));
-  } else {
-    /* Cero es una respuesta valida, no un error: dice que no habia ninguna. */
     const n = Number(resultado?.cerradas ?? 0);
     ponerAviso('ok', n === 0
-      ? 'No habia ninguna sala abierta.'
+      ? 'No había ninguna sala abierta.'
       : `${n} sala${n === 1 ? '' : 's'} cerrada${n === 1 ? '' : 's'}.`);
   }
   app.salasAbiertas = null;
   await cargarSalas();
 }
 
-/** Confirmacion antes de cerrar UNA sala desde configuraciones. */
-function modalCerrarSalaConfig(codigo) {
-  const n = Array.isArray(app.salasAbiertas) ? app.salasAbiertas.length : 0;
+/** Confirmación destructiva de Config: conserva el destino al pedir la clave. */
+function modalCerrarSalaConfig({ codigo, pista }) {
+  const n = app.salasAbiertas?.length ?? 0;
+  const titulo = codigo ? `¿Cerrar la sala ${esc(codigo)}?` : `¿Cerrar las ${n} salas?`;
+  const aviso = codigo
+    ? 'Los participantes dejan de poder jugar y la partida no se puede retomar.'
+    : 'Se cierran todas las salas abiertas. Los participantes pierden la partida.';
   return `
-    <div class="modal-fondo" data-accion="cancelar-confirmar" data-solo-fondo="1">
+    <div class="modal-fondo" data-accion="cerrar-admin" data-solo-fondo="1">
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="t-cerrar-cfg">
-        <h2 id="t-cerrar-cfg" style="font-size:var(--t-lg)">¿Cerrar la sala ${esc(codigo ?? '')}?</h2>
-        <p class="chico tenue">
-          Los participantes que esten dentro dejan de poder jugar y la partida
-          no se puede retomar. No se puede deshacer.
-        </p>
-        <div class="fila" style="gap:.6rem">
-          <button class="boton boton-secundario" data-accion="cancelar-confirmar" style="flex:1">
-            Seguir aquí
-          </button>
-          <button class="boton boton-peligro" data-accion="confirmar-cerrar-sala-config" style="flex:1">
-            Sí, cerrar
-          </button>
-        </div>
-      </div>
-    </div>`;
-}
-
-/** Confirmacion antes de cerrar TODAS. */
-function modalCerrarTodasLasSalas(salas) {
-  const n = Array.isArray(salas) ? salas.length : 0;
-  return `
-    <div class="modal-fondo" data-accion="cancelar-confirmar" data-solo-fondo="1">
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="t-cerrar-todas">
-        <h2 id="t-cerrar-todas" style="font-size:var(--t-lg)">¿Cerrar las ${n} salas?</h2>
-        <p class="chico tenue">
-          Se cierran TODAS las salas abiertas a la vez. Cualquier participante
-          que este jugando en este momento pierde la partida. No se puede
-          deshacer.
-        </p>
-        <div class="fila" style="gap:.6rem">
-          <button class="boton boton-secundario" data-accion="cancelar-confirmar" style="flex:1">
-            Seguir aquí
-          </button>
-          <button class="boton boton-peligro" data-accion="confirmar-cerrar-todas-salas" style="flex:1">
-            Sí, cerrar todas
-          </button>
-        </div>
+        <h2 id="t-cerrar-cfg" style="font-size:var(--t-lg)">${titulo}</h2>
+        <p class="chico tenue">${aviso} No se puede deshacer.</p>
+        <form class="campo" data-form="clave" data-clave-para="cerrar-salas">
+          <label for="in-clave">Clave maestra</label>
+          <input id="in-clave" name="clave" type="password" inputmode="numeric"
+                 autocomplete="off" maxlength="64" required>
+          ${app.adminError ? `<p class="chico" role="alert">${esc(app.adminError)}</p>` : ''}
+          ${pista === 'bloqueada' ? '<p class="chico">Demasiados intentos. Espere 10 minutos antes de volver a probar.</p>' : ''}
+          <div class="fila" style="gap:.6rem">
+            <button type="button" class="boton boton-secundario" data-accion="cerrar-admin" style="flex:1">Seguir aquí</button>
+            <button type="submit" class="boton boton-peligro" style="flex:1">${codigo ? 'Sí, cerrar' : 'Sí, cerrar todas'}</button>
+          </div>
+        </form>
       </div>
     </div>`;
 }
@@ -2376,12 +2386,24 @@ async function cargarEstadoClave() {
     app.clavePreguntada = false;
     return;
   }
+  // Cambiar la clave puede haber confirmado su existencia mientras se consultaba.
+  if (app.claveConfigurada !== null) return;
   app.claveConfigurada = estado.configurada === true;
   if (app.claveConfigurada === false) {
+    const solicitud = app.modal;
+    if (solicitud?.tipo === 'clave' && solicitud.para === 'crear-sala' && solicitud.hash === location.hash) {
+      app.modal = null;
+      app.adminError = null;
+      render();
+      await solicitarCrearSala();
+      return;
+    }
     /* R3-003: si el guardia ya habia abierto el modal de acceso, hay que
        cerrarlo. Sin esto quedaba pidiendo una clave que todavia no existe. */
-    if (app.modal && app.modal.tipo === 'clave' && app.modal.para === 'acceso') {
+    if (app.modal?.tipo === 'clave' && app.modal.para === 'acceso') {
       app.modal = null;
+      app.vistaPendiente = null;
+      app.adminError = null;
     }
     render();
   }
@@ -2403,13 +2425,26 @@ async function cargarTemas() {
   // preguntas)», que es el tema del otro juego. La sala nacía pidiendo 25
   // versículos de un tema que no tiene ninguno, el plan quedaba vacío y el
   // presentador no podía abrir la primera pregunta.
-  const { temas, error } = await admin.temas(app.juegoElegido);
+  const carga = { hash: location.hash, juego: app.juegoElegido };
+  app.cargaTemas = carga;
+  const { temas, error } = await admin.temas(carga.juego);
+  if (app.cargaTemas !== carga) return;
+  app.cargaTemas = null;
+  if (carga.hash !== location.hash || carga.juego !== app.juegoElegido) {
+    app.temasCargados = false;
+    return;
+  }
   if (error) {
     // Se libera la bandera para que al volver a entrar se reintente.
     app.temasCargados = false;
     ponerAviso('error', 'No se pudieron cargar los temas.');
     return;
   }
+  actualizarTemas(temas);
+  render();
+}
+
+function actualizarTemas(temas) {
   app.temas = temas;
 
   // Si el tema elegido ya no existe (o cambió su número de preguntas),
@@ -2418,33 +2453,6 @@ async function cargarTemas() {
   if (!sigue || sigue.questions === 0) {
     app.temaElegido = app.temas.find(t => t.questions > 0)?.id ?? null;
   }
-  render();
-}
-
-/**
- * ¿Se puede mostrar lo del presentador?
- *
- * `claveConfigurada` llega del servidor y vale `null` mientras no se sabe.
- * Mientras no se sepa, la respuesta es NO: es preferible que el boton tarde
- * medio segundo en aparecer a que aparezca y al tocarlo no lleve a ninguna
- * parte.
- *
- * La unica excepcion es la primera clave: si el servidor dice que NO hay
- * clave configurada, hay que dejar llegar a configuraciones, porque es el
- * unico sitio donde se puede crear. Sin eso, una instalacion nueva se queda
- * sin ninguna puerta de entrada. Es la misma decision que toma `acceso.js`.
- */
-/**
- * ¿Se puede entrar a esta vista ahora?
- * Delega en `acceso.js` para que la regla viva en un solo sitio y se pueda
- * probar sin levantar la app.
- */
-/** Pide la clave maestra si todavía no se verificó en esta sesión. */
-function pedirClave(siguiente) {
-  if (app.adminClave) { siguiente(); return; }
-  app.modal = { tipo: 'clave', para: 'entrar' };
-  app.adminError = null;
-  render();
 }
 
 /**
@@ -2456,8 +2464,9 @@ function pedirClave(siguiente) {
  * porque hacer reescribir el texto por una clave mal tecleada sería castigar
  * el error equivocado.
  */
-async function guardarLema(lema) {
-  const { marca, error } = await admin.cambiarLema(app.adminClave, lema);
+async function guardarLema(lema, clave, solicitud) {
+  const { marca, error } = await admin.cambiarLema(clave, lema);
+  if (app.modal !== solicitud || location.hash !== solicitud.hash) return;
   if (error) {
     // La clave ya se verificó en la sesión, así que un error acá no es de
     // clave: es de red o del servidor. Se dice, y el cambio no se pierde.
@@ -2485,7 +2494,9 @@ async function guardarLema(lema) {
  * `accept` filtra lo que se puede elegir, que es una ayuda, no una garantía:
  * un explorador puede dejar pasar otra cosa, y por eso lo elegido se revisa.
  */
-function abrirSelectorDeImagen() {
+function abrirSelectorDeImagen(clave) {
+  const visita = app.visita;
+  const hash = location.hash;
   const entrada = document.createElement('input');
   entrada.type = 'file';
   entrada.accept = 'image/*';
@@ -2495,8 +2506,8 @@ function abrirSelectorDeImagen() {
   entrada.addEventListener('change', async () => {
     const archivo = entrada.files && entrada.files[0];
     entrada.remove();
-    if (!archivo) return;   // se cerró el explorador sin elegir: no es un error
-    await aplicarImagen(archivo);
+    if (!archivo || app.visita !== visita || location.hash !== hash) return;
+    await aplicarImagen(archivo, clave);
   });
 
   document.body.appendChild(entrada);
@@ -2504,8 +2515,11 @@ function abrirSelectorDeImagen() {
 }
 
 /** Convierte a webp lo elegido y lo guarda. */
-async function aplicarImagen(archivo) {
-  app.modal = { tipo: 'procesando', que: 'la imagen' };
+async function aplicarImagen(archivo, clave) {
+  const hash = location.hash;
+  const proceso = { tipo: 'procesando', que: 'la imagen' };
+  const sigue = () => app.modal === proceso && location.hash === hash;
+  app.modal = proceso;
   app.adminError = null;
   render();
 
@@ -2513,6 +2527,7 @@ async function aplicarImagen(archivo) {
   try {
     datos = await archivo.arrayBuffer();
   } catch {
+    if (!sigue()) return;
     app.modal = null;
     ponerAviso('error', 'No se pudo leer el archivo elegido.');
     return;
@@ -2528,12 +2543,15 @@ async function aplicarImagen(archivo) {
       lienzoDe: lienzoNavegador
     });
   } catch (e) {
+    if (!sigue()) return;
     app.modal = null;
     ponerAviso('error', traducirErrorImagen(e && e.message));
     return;
   }
 
-  const { error } = await admin.cambiarPortada(app.adminClave, convertida.html);
+  if (!sigue()) return;
+  const { error } = await admin.cambiarPortada(clave, convertida.html);
+  if (!sigue()) return;
   if (error) {
     app.modal = null;
     // Si el servidor la rechazó, se dice qué pasó. La app ya convirtió, así
@@ -2567,14 +2585,28 @@ function traducirErrorImagen(codigo) {
   return frases[codigo] ?? 'No se pudo preparar la imagen.';
 }
 
+/** Cada modal identifica una apertura, aunque se use la misma clave otra vez. */
+function vigenciaModalTemas() {
+  const { modal, visita, juegoElegido } = app;
+  const hash = location.hash;
+  return () => app.modal === modal && app.visita === visita
+    && app.juegoElegido === juegoElegido && location.hash === hash;
+}
+
 /** Abre la lista de temas (ya con la clave verificada). */
 async function abrirTemas() {
   app.modal = { tipo: 'temas' };
   app.adminError = null;
+  const sigue = vigenciaModalTemas();
   render();
   const { temas, error } = await admin.temas(app.juegoElegido);
+  if (!sigue()) return;
   if (error) app.adminError = error;
-  else app.temas = temas;
+  else {
+    // La lista del modal es más reciente que la consulta inicial del selector.
+    app.cargaTemas = null;
+    actualizarTemas(temas);
+  }
   render();
 }
 
@@ -2596,8 +2628,10 @@ async function abrirVersiculos(temaId) {
   app.modal = { tipo: 'versiculos', tema };
   app.adminError = null;
   app.versiculosTema = [];
+  const sigue = vigenciaModalTemas();
   render();
-  const { preguntas, error } = await admin.preguntas(app.adminClave, temaId);
+  const { preguntas, error } = await admin.preguntas(app.claveTemas, temaId);
+  if (!sigue()) return;
   if (error) app.adminError = error;
   else app.versiculosTema = preguntas;
   render();
@@ -2625,8 +2659,10 @@ async function abrirPreguntas(temaId) {
   app.modal = { tipo: 'preguntas', tema };
   app.adminError = null;
   app.preguntasTema = [];
+  const sigue = vigenciaModalTemas();
   render();
-  const { preguntas, error } = await admin.preguntas(app.adminClave, temaId);
+  const { preguntas, error } = await admin.preguntas(app.claveTemas, temaId);
+  if (!sigue()) return;
   if (error) app.adminError = error;
   else app.preguntasTema = preguntas;
   render();
@@ -2676,9 +2712,56 @@ function modalActivo() {
   }
 }
 
+function validarVisita(vista, clave) {
+  if (vista === 'config') {
+    app.adminClave = clave;
+    app.visitaConfig = {};
+  } else if (vista === 'host') {
+    app.hostAutorizado = true;
+  }
+  app.vistaPendiente = null;
+  app.modal = null;
+}
+
+function terminarVisita() {
+  app.modal = null;
+  app.vistaPendiente = null;
+  app.adminError = null;
+  app.marcaPendiente = null;
+  app.claveTemas = null;
+  app.confirmar = null;
+  app.adminClave = null;
+  app.visitaConfig = null;
+  app.salasAbiertas = null;
+  app.cargandoSalas = false;
+  app.errorSalas = null;
+  app.hostAutorizado = false;
+  if (app.cargaTemas) {
+    app.cargaTemas = null;
+    app.temasCargados = false;
+  }
+  if (app.recuperacionHost) {
+    clearTimeout(app.recuperacionHost.reloj);
+    app.recuperacionHost.host.destruir();
+    app.recuperacionHost = null;
+    app.aviso = null;
+  }
+  // Soltar el sondeo no cierra la sala ni borra el token guardado.
+  if (app.host?.nube) {
+    app.host.destruir();
+    app.host = null;
+    app.estado = null;
+  }
+}
+
 function render() {
-  // `let`: el guardia de acceso la baja a 'menu' cuando falta la clave.
+  if (app.hashVista !== location.hash) {
+    if (app.hashVista !== null) terminarVisita();
+    app.hashVista = location.hash;
+    app.visita = {};
+  }
   let { vista } = rutaActual();
+  const guardada = vista === 'host' && hayNube && !app.host ? leerSalaHost() : null;
 
   /*
    * El toque es por RONDA, no por partida: cuando llega una ronda distinta el
@@ -2733,7 +2816,9 @@ function render() {
     adminClave: app.adminClave,
     claveConfigurada: app.claveConfigurada,
     modal: app.modal,
-    hayNube
+    hayNube,
+    recuperaHost: Boolean(guardada),
+    hostAutorizado: app.hostAutorizado
   });
   if (!puerta.permite) {
     app.vistaPendiente = puerta.vistaPendiente;
@@ -2744,7 +2829,7 @@ function render() {
 
   let html;
   switch (vista) {
-    case 'host':  html = vistaHost(); break;
+    case 'host':  html = guardada ? vistaRecuperandoHost() : vistaHost(); break;
     case 'join':
     case 'play':  html = vistaJugador(vista); break;
     case 'tv':    html = vistaTV(); break;
@@ -2761,7 +2846,7 @@ function render() {
 
   // El modal se dibuja ENCIMA de la vista, sin reemplazarla: así al
   // cerrarlo no se pierde lo que el usuario estaba escribiendo debajo.
-  if (app.modal) html += modalActivo();
+  if (app.modal && app.modal.para !== 'cerrar-salas') html += modalActivo();
 
   /*
    * LAS CONFIRMACIONES TAMBIÉN VAN AQUÍ, UNA SOLA VEZ.
@@ -2774,8 +2859,9 @@ function render() {
    */
   if (app.confirmar === 'terminar') html += modalConfirmarCierre();
   if (app.confirmar === 'sala') html += modalCerrarSala();
-  if (app.confirmar === 'sala-config') html += modalCerrarSalaConfig(app.salaPorCerrar);
-  if (app.confirmar === 'salas-todas') html += modalCerrarTodasLasSalas(app.salasAbiertas);
+  if (app.modal?.para === 'cerrar-salas' && (app.confirmar === 'sala-config' || app.confirmar === 'salas-todas')) {
+    html += modalCerrarSalaConfig(app.modal);
+  }
 
   /*
    * Solo se reescribe el DOM si el HTML cambió.
@@ -2834,6 +2920,8 @@ function render() {
     app.tv = null;
     app.estado = null;
   }
+
+  if (vista === 'host' && guardada && !app.recuperacionHost) recuperarHost(guardada);
 
   // Al entrar a la vista del presentador, se cargan los temas una vez.
   // La bandera evita un bucle: si la lista vuelve vacía, render() no debe
@@ -2963,14 +3051,15 @@ async function cerrarYSalir({ aMenu = true } = {}) {
   if (cerrando) return { error: null, repetido: true };
   cerrando = true;
 
+  const host = rutaActual().vista === 'host' ? app.host : null;
   let fallo = null;
-  if (app.host) {
+  if (host) {
     // El tope se resuelve con una MARCA, no con una promesa que resuelve:
     // `Promise.race` con una promesa que resuelve daba éxito falso al
     // vencer el plazo y se limpiaba la sesión sin haber cerrado nada.
     const tope = new Promise(res => setTimeout(() => res({ error: 'sin_respuesta' }), 4000));
     try {
-      const r = await Promise.race([app.host.cerrarSala?.(), tope]);
+      const r = await Promise.race([host.cerrarSala?.(), tope]);
       fallo = r?.error ?? null;
     } catch (e) {
       fallo = e?.message ?? 'No se pudo cerrar la sala.';
@@ -2980,8 +3069,15 @@ async function cerrarYSalir({ aMenu = true } = {}) {
   cerrando = false;
   if (fallo) return { error: fallo };
 
-  // Sala cerrada (o no había sala que cerrar): se suelta todo.
-  try { localStorage.removeItem(CLAVE_HOST); } catch { /* modo privado */ }
+  // Salir como participante o TV no descarta la recuperación del presentador.
+  if (host) {
+    app.salaHostEnMemoria = null;
+    try { localStorage.removeItem(CLAVE_HOST); } catch { /* modo privado */ }
+    if (app.host === host) {
+      host.destruir?.();
+      app.host = null;
+    }
+  }
   /* Y la sala que este aparato miraba como televisor. Sin esto, «Salir de
      esta partida» dejaba el id guardado y recargar volvía a entrar en la
      partida que se acababa de abandonar. */
@@ -2993,8 +3089,6 @@ async function cerrarYSalir({ aMenu = true } = {}) {
   app.miRespuesta = null;
   try { guardarSesion(); } catch { /* modo privado */ }
 
-  app.host?.destruir?.();
-  app.host = null;
   app.estado = null;
   app.podioPaso = 0;
   app.tablaCompleta = false;
@@ -3077,62 +3171,29 @@ document.addEventListener('click', async ev => {
 
     /* --- marca del menú: la imagen --- */
     case 'cambiar-portada': {
-      // Primero la clave, SIEMPRE. Recién con la clave acertada se abre el
-      // explorador de archivos: pedir la foto antes de autorizar dejaría a
-      // cualquiera eligiendo archivos para nada.
-      if (app.adminClave) {
-        abrirSelectorDeImagen();
-        break;
-      }
-      app.marcaPendiente = { tipo: 'portada', valor: null };
       app.modal = { tipo: 'clave', para: 'portada' };
       app.adminError = null;
       render();
       break;
     }
 
-    case 'crear-sala': {
-      /* La decision vive en `lib/crear-sala.js`, con sus pruebas: el orden
-         —tema, despues clave, despues crear— es lo que se olvida. */
-      const alCrear = decidirCrearSala({
-        temaElegido: app.temaElegido,
-        adminClave: app.adminClave
-      });
-
-      if (alCrear === AL_CREAR.SIN_TEMA) {
-        ponerAviso('error', 'Elige un tema antes de crear la sala.');
-        break;
-      }
-
-      /* LA CLAVE MAESTRA, PRIMERO.
-         REGLA DEL PROYECTO: hay que solicitar la clave maestra para poder
-         crear la sala; si se introduce incorrectamente, la sala no se crea.
-
-         El boton que crea salas es UNO solo (`app.js:1088`) y su manejador es
-         comun a los dos juegos: `app.juegoElegido` solo decide que preguntas se
-         juegan. Por eso la clave se pide aqui y cubre Seleccion simple y
-         Completar el versiculo sin duplicar nada.
-
-         Si ya se verifico en esta sesion (`app.adminClave`), no se vuelve a
-         pedir: la llave se pide una vez por sesion, no en cada sala. */
-      if (alCrear === AL_CREAR.PEDIR_CLAVE) {
-        app.modal = { tipo: 'clave', para: 'crear-sala' };
-        app.adminError = null;
-        render();
-        break;
-      }
-
-      await crearSalaAhora();
+    case 'crear-sala':
+      await solicitarCrearSala();
       break;
-    }
 
     /* --- administración --- */
     case 'abrir-temas': {
-      pedirClave(() => abrirTemas());
+      if (app.claveTemas) { await abrirTemas(); break; }
+      app.modal = { tipo: 'clave', para: 'entrar' };
+      app.adminError = null;
+      render();
       break;
     }
 
     case 'cerrar-admin': {
+      if (app.modal?.para === 'cerrar-salas') app.confirmar = null;
+      app.claveTemas = null;
+      app.marcaPendiente = null;
       app.modal = null;
       app.adminError = null;
       app.editarPregunta = null;
@@ -3149,7 +3210,7 @@ document.addEventListener('click', async ev => {
        * la persona. Sin esto, el candado se cierra por dentro. */
       if (app.vistaPendiente) {
         app.vistaPendiente = null;
-        if (location.hash !== '#/menu') { location.hash = '#/menu'; return; }
+        if (location.hash !== '#/menu') { ir('menu'); return; }
       }
       render();
       break;
@@ -3176,7 +3237,9 @@ document.addEventListener('click', async ev => {
     }
 
     case 'borrar-versiculo': {
-      const r = await admin.borrarVersiculo(app.adminClave, el.dataset.versiculo);
+      const sigue = vigenciaModalTemas();
+      const r = await admin.borrarVersiculo(app.claveTemas, el.dataset.versiculo);
+      if (!sigue()) return;
       if (r.error) { app.adminError = traducirError(r.error); render(); return; }
       await abrirVersiculos(app.modal?.tema?.id ?? null);
       break;
@@ -3255,20 +3318,22 @@ document.addEventListener('click', async ev => {
     }
 
     case 'borrar-pregunta': {
-      const r = await admin.borrarPregunta(app.adminClave, el.dataset.pregunta);
-      if (r.error) app.adminError = traducirError(r.error);
+      const sigue = vigenciaModalTemas();
+      const r = await admin.borrarPregunta(app.claveTemas, el.dataset.pregunta);
+      if (!sigue()) return;
+      if (r.error) { app.adminError = traducirError(r.error); render(); return; }
       await abrirPreguntas(app.modal?.tema?.id);
-      if (r.error) { app.adminError = traducirError(r.error); render(); }
       break;
     }
 
     case 'borrar-tema': {
       const nombre = el.dataset.nombre ?? '';
       if (!confirm(`¿Borrar el tema «${nombre}» y todas sus preguntas?`)) break;
-      const r = await admin.borrarTema(app.adminClave, el.dataset.tema);
-      if (r.error) app.adminError = traducirError(r.error);
+      const sigue = vigenciaModalTemas();
+      const r = await admin.borrarTema(app.claveTemas, el.dataset.tema);
+      if (!sigue()) return;
+      if (r.error) { app.adminError = traducirError(r.error); render(); return; }
       await abrirTemas();
-      if (r.error) { app.adminError = traducirError(r.error); render(); }
       break;
     }
 
@@ -3276,10 +3341,11 @@ document.addEventListener('click', async ev => {
       const viejo = el.dataset.nombre ?? '';
       const nuevo = prompt('Nuevo nombre del tema:', viejo);
       if (nuevo === null || !nuevo.trim() || nuevo.trim() === viejo) break;
-      const r = await admin.renombrarTema(app.adminClave, el.dataset.tema, nuevo.trim());
-      if (r.error) app.adminError = traducirError(r.error);
+      const sigue = vigenciaModalTemas();
+      const r = await admin.renombrarTema(app.claveTemas, el.dataset.tema, nuevo.trim());
+      if (!sigue()) return;
+      if (r.error) { app.adminError = traducirError(r.error); render(); return; }
       await abrirTemas();
-      if (r.error) { app.adminError = traducirError(r.error); render(); }
       break;
     }
 
@@ -3484,27 +3550,28 @@ document.addEventListener('click', async ev => {
       await cargarSalas();
       break;
     }
-    case 'cerrar-sala-codigo':
+    case 'cerrar-sala-codigo': {
+      const codigo = el.dataset.codigo;
+      if (rutaActual().vista !== 'config' || !app.visitaConfig || !codigo) break;
       app.confirmar = 'sala-config';
-      app.salaPorCerrar = el.dataset.codigo || null;
+      app.modal = { tipo: 'clave', para: 'cerrar-salas', codigo };
+      app.adminError = null;
       render();
       break;
-    case 'cerrar-todas-salas':
+    }
+    case 'cerrar-todas-salas': {
+      if (rutaActual().vista !== 'config' || !app.visitaConfig) break;
       app.confirmar = 'salas-todas';
+      app.modal = { tipo: 'clave', para: 'cerrar-salas', codigo: null };
+      app.adminError = null;
       render();
       break;
-    case 'confirmar-cerrar-sala-config':
-      await cerrarUnaSala(app.salaPorCerrar);
-      break;
-    case 'confirmar-cerrar-todas-salas':
-      await cerrarTodasLasSalasAhora();
-      break;
+    }
 
     case 'pedir-terminar': app.confirmar = 'terminar'; render(); break;
     case 'pedir-cerrar-sala': app.confirmar = 'sala'; render(); break;
     case 'cancelar-confirmar':
       app.confirmar = null;
-      app.salaPorCerrar = null;
       render();
       break;
     case 'confirmar-terminar': {
@@ -3547,6 +3614,7 @@ document.addEventListener('click', async ev => {
       app.host = null;
       app.estado = null;
       app.aviso = null;
+      app.salaHostEnMemoria = null;
       try { localStorage.removeItem(CLAVE_HOST); } catch { /* modo privado */ }
       render();
       break;
@@ -3821,54 +3889,63 @@ document.addEventListener('click', async ev => {
   }
 });
 
-/**
- * Crea la sala de verdad. Se llama SOLO con la clave ya verificada.
- *
- * Se extrajo del `case 'crear-sala'` porque ahora hay dos caminos que llegan
- * aqui: el boton cuando la clave ya esta en la sesion, y el modal de clave
- * cuando se acaba de escribir. Duplicar el cuerpo seria dos sitios que se
- * desincronizan; y ese cuerpo guarda el token del presentador, que es lo unico
- * que permite volver a la sala tras recargar.
- */
-async function crearSalaAhora() {
-  // Un solo host vivo. Si se crea una sala nueva sin retirar la
-  // anterior, los dos siguen consultando y el viejo sobrescribe el
-  // estado con SU código: en pantalla aparecía un código y el QR de
-  // otro, y la sala real era impredecible.
-  if (app.host?.destruir) app.host.destruir();
-  app.host = null;
-  app.estado = null;
+/** Decide si la intención de crear puede avanzar o necesita clave. */
+async function solicitarCrearSala() {
+  if (rutaActual().vista !== 'host' || app.modal || app.creandoSala || app.host || (hayNube && leerSalaHost())) return;
+  const alCrear = decidirCrearSala({
+    temaElegido: app.temaElegido,
+    requiereClave: hayNube && app.claveConfigurada !== false
+  });
+  if (alCrear === AL_CREAR.SIN_TEMA) {
+    ponerAviso('error', 'Elige un tema antes de crear la sala.');
+  } else if (alCrear === AL_CREAR.PEDIR_CLAVE) {
+    app.modal = { tipo: 'clave', para: 'crear-sala', hash: location.hash };
+    app.adminError = null;
+    render();
+  } else {
+    await crearSalaAhora();
+  }
+}
 
-  // Con proyecto configurado, la partida vive en la nube: varios
-  // teléfonos de verdad, no solo pestañas del mismo aparato.
+/** Crea una sala cuando la acción ya está autorizada o no requiere clave. */
+async function crearSalaAhora() {
+  if (app.creandoSala || app.host || (hayNube && leerSalaHost())) return;
+  app.estado = null;
   if (hayNube) {
+    const visita = app.visita;
+    const hash = location.hash;
+    const sigue = () => app.visita === visita && location.hash === hash;
+    let estado = null;
     const host = crearHostNube({
       topicId: app.temaElegido,
-      // El juego viaja al servidor al crear la sala: `rooms.game_slug`
-      // decide qué preguntas se pueden planificar y qué pantallas se
-      // dibujan después. Sin esto, la sala nacía siempre como selección
-      // simple y la tarjeta del juego nuevo no servía de nada.
       gameSlug: app.juegoElegido,
-      onEstado: est => { app.estado = est; render(); }
+      onEstado: est => {
+        if (!sigue()) return;
+        estado = est;
+        if (app.host === host) { app.estado = est; render(); }
+      }
     });
+    app.creandoSala = true;
     const r = await host.crear(app.cantidadPreguntas, app.segundosRonda);
+    app.creandoSala = false;
     if (r.error) {
-      ponerAviso('error', traducirError(r.error));
+      host.destruir();
+      if (sigue()) ponerAviso('error', traducirError(r.error));
       return;
     }
-    app.host = host;
-    // Guardar para sobrevivir a un refresco: la sala es del servidor,
-    // así que basta recordar su id y el token del presentador.
-    try {
-      localStorage.setItem(CLAVE_HOST, JSON.stringify({
-        roomId: r.roomId, hostToken: r.hostToken, code: r.code
-      }));
-    } catch { /* modo privado: la sala solo vive en memoria */ }
 
-    // NO se abre la primera pregunta sola. La sala nace en 'lobby' y la
-    // espera es parte del juego: la gente entra, el presentador ve quién
-    // llegó, y recién entonces pulsa. Abrirla sola se saltaba el lobby
-    // entero y nadie alcanzaba a entrar.
+    // La sala ya existe. Se guarda aunque se haya abandonado la vista, pero
+    // solo la visita que la creó puede recibir los controles directamente.
+    app.salaHostEnMemoria = { roomId: r.roomId, hostToken: r.hostToken, code: r.code };
+    try {
+      localStorage.setItem(CLAVE_HOST, JSON.stringify(app.salaHostEnMemoria));
+    } catch { /* modo privado: la sala solo vive en memoria */ }
+    if (sigue()) {
+      app.host = host;
+      app.estado = estado;
+    } else {
+      host.destruir();
+    }
     render();
     return;
   }
@@ -3882,6 +3959,60 @@ async function crearSalaAhora() {
   app.estado = app.host.estado();
   render();
   return;
+}
+
+/** Recupera sin cerrar la sala ni pedir otra clave al reintentar. */
+function recuperarHost(guardada) {
+  const hash = location.hash;
+  const intento = { host: null, reloj: null };
+  const vigente = () => app.recuperacionHost === intento && location.hash === hash;
+  let estado = null;
+  let espera = ESPERA_INICIAL;
+  const host = crearHostNube({
+    topicId: app.temaElegido,
+    gameSlug: app.juegoElegido,
+    onEstado: est => {
+      if (app.host === host && location.hash === hash) { app.estado = est; render(); }
+      else if (vigente()) estado = est;
+    }
+  });
+  intento.host = host;
+  app.recuperacionHost = intento;
+
+  const reabrir = async (restantes, seguidos = 0) => {
+    if (!vigente()) return;
+    const r = await host.reabrir(guardada);
+    // La petición puede haber encendido el sondeo después de salir.
+    if (!vigente()) { host.destruir(); return; }
+    const decision = decidirSalaHost(r, { estado: estado?.status ?? null, reintentosRestantes: restantes });
+    if (decision === 'reintentar') {
+      intento.reloj = setTimeout(() => reabrir(restantes - 1), 2000);
+      return;
+    }
+    if (decision === 'esperar') {
+      if (seguidos < 40) {
+        ponerAviso('error', 'No hay conexión. Tu sala sigue abierta; reintentando…', 0);
+        espera = siguienteEspera(espera, 1.5);
+        intento.reloj = setTimeout(() => reabrir(restantes, seguidos + 1), espera);
+      } else {
+        ponerAviso('error', 'Sigue sin conexión. Tu sala está guardada: recarga cuando vuelva la señal.', 0);
+      }
+      return;
+    }
+    if (decision === 'olvidar') {
+      app.salaHostEnMemoria = null;
+      try { localStorage.removeItem(CLAVE_HOST); } catch { /* modo privado */ }
+      host.destruir();
+      app.estado = null;
+    } else {
+      app.host = host;
+      app.estado = estado;
+    }
+    app.recuperacionHost = null;
+    quitarAviso();
+    render();
+  };
+  reabrir(3);
 }
 
 function revelarSiguientePodio() {
@@ -3925,7 +4056,11 @@ document.addEventListener('keydown', ev => {
 addEventListener('pagehide', () => {
   app.tv?.parar();
   app.tv = null;
+  terminarVisita();
+  app.hashVista = null;
+  app.visita = null;
 });
+addEventListener('pageshow', ev => { if (ev.persisted) render(); });
 (function iniciar() {
   // El juego elegido se restaura antes que cualquier otra cosa: el menú y el
   // panel del presentador se dibujan según esto, así que tiene que estar
@@ -4025,88 +4160,7 @@ addEventListener('pagehide', () => {
     });
   }
 
-  // El PRESENTADOR también sobrevive a un refresco. Su sala vive en el
-  // servidor: basta recordar su id y el token para volver a ella con los
-  // participantes que ya entraron.
-  if (vista === 'host' && hayNube) {
-    let guardada = null;
-    try { guardada = JSON.parse(localStorage.getItem(CLAVE_HOST) || 'null'); } catch { guardada = null; }
 
-    if (guardada?.roomId && guardada?.hostToken) {
-      const host = crearHostNube({
-        topicId: app.temaElegido,
-        gameSlug: app.juegoElegido,
-        onEstado: est => { app.estado = est; render(); }
-      });
-      /* LA DECISION VIVE EN `lib/liberar.js`, con sus pruebas.
-       *
-       * AQUI ESTABA EL DEFECTO: se borraba la sala guardada con CUALQUIER
-       * error. Un corte de señal al refrescar —que no dice nada de la sala—
-       * le borraba el panel al presentador en medio de una partida, con los
-       * participantes dentro y sin forma de recuperarla. Solo tres errores
-       * significan que la sala murió; el resto se reintenta. */
-      /* `intentosSeguidos` cuenta SOLO los fallos de red seguidos, y sirve para
-         rendirse tras muchos. `restantes` cuenta los reintentos rapidos. Son
-         dos relojes distintos: uno evita el bucle eterno, el otro da una
-         segunda oportunidad antes de avisar. */
-      let esperaActual = ESPERA_INICIAL;
-      const reabrirHost = (restantes, intentosSeguidos = 0) => {
-        host.reabrir(guardada).then(r => {
-          const decision = decidirSalaHost(r, {
-            estado: app.estado?.status ?? null,
-            reintentosRestantes: restantes
-          });
-
-          if (decision === 'reintentar') {
-            setTimeout(() => reabrirHost(restantes - 1), 2000);
-            return;
-          }
-
-          if (decision === 'esperar') {
-            /* REINTENTA, NO SOLO AVISA.
-             *
-             * «Tu sala sigue abierta» debe reintentar conectarse a la sala de
-             * verdad, funcionalmente. El motivo:
-             * pedirle al presentador que recargue a mano es pedirle que haga
-             * el trabajo de la app, en medio de una partida y con gente
-             * mirando.
-             *
-             * No se borra nada: la sala vive en el servidor y el token sigue
-             * valiendo. Se avisa, y se vuelve a intentar con espera creciente
-             * hasta ESPERA_MAXIMA. Se rinde despues de muchos intentos
-             * seguidos, para no gastar bateria en un bucle eterno, pero deja
-             * la sala guardada: al recargar se reconecta.
-             */
-            ponerAviso('error', 'No hay conexión. Tu sala sigue abierta; reintentando…', 0);
-            const siguiente = siguienteEspera(esperaActual, 1.5);
-            esperaActual = siguiente;
-            if (intentosSeguidos < 40) {
-              setTimeout(() => reabrirHost(restantes, intentosSeguidos + 1), siguiente);
-            } else {
-              ponerAviso('error', 'Sigue sin conexión. Tu sala está guardada: recarga cuando vuelva la señal.', 0);
-            }
-            return;
-          }
-
-          if (decision === 'olvidar') {
-            localStorage.removeItem(CLAVE_HOST);
-            host.destruir?.();
-            app.host = null;
-            app.estado = null;
-            render();
-            return;
-          }
-
-          /* Reconectado: el aviso de «reintentando…» ya no es cierto. */
-          quitarAviso();
-          app.host = host;
-          render();
-        });
-      };
-
-      reabrirHost(3);
-    }
-  }
 
   /* El TELEVISOR también sobrevive a una recarga.
    *
@@ -4166,16 +4220,7 @@ document.addEventListener('submit', async ev => {
   if (tipo === 'lema') {
     const lema = String(datos.get('lema') ?? '').trim().slice(0, 120);
 
-    // El orden que se pidió: primero se edita, DESPUÉS se pide la clave.
-    // Si ya está verificada en esta sesión, no se vuelve a pedir.
-    if (app.adminClave) {
-      await guardarLema(lema);
-      return;
-    }
     app.marcaPendiente = { tipo: 'lema', valor: lema };
-    // Lo escrito se conserva también en el campo, no solo en lo pendiente.
-    // Sin esto, al redibujar el menú el input volvía al texto original y quien
-    // había escrito veía desaparecer su texto al pasar a la clave.
     app.editandoLema = lema;
     app.modal = { tipo: 'clave', para: 'lema', muestra: lema };
     app.adminError = null;
@@ -4183,78 +4228,57 @@ document.addEventListener('submit', async ev => {
     return;
   }
 
-  /* --- introducir la clave maestra --- */
   if (tipo === 'clave') {
     const para = form.dataset.clavePara || 'entrar';
+    const solicitud = app.modal;
+    if (solicitud?.tipo !== 'clave' || solicitud.para !== para || solicitud.validando) return;
     const clave = String(datos.get('clave') ?? '').trim();
+    const hash = location.hash;
+    solicitud.validando = true;
+    solicitud.hash = hash;
     const { error } = await admin.comprobarClave(clave);
+    solicitud.validando = false;
+    if (app.modal !== solicitud || location.hash !== hash) return;
     if (error) {
-      /*
-       * Clave incorrecta. Lo importante: NO se aplica el cambio y NO se
-       * pierde lo editado.
-       *
-       * Acá vivía el defecto del que no se podía salir. Se cerraba el modal
-       * con `app.modal = null`, así que lo que se estaba cambiando se
-       * perdía, y —peor— el bloqueo por intentos fallidos se anunciaba con
-       * un mensaje traducido que nunca llegaba a verse, porque el modal se
-       * cerraba antes.
-       */
       app.adminError = traducirError(error);
-      app.modal = {
-        tipo: 'clave',
-        para,
-        error: app.adminError,
-        // El candado se dice aquí y se ve: 10 minutos de espera no se
-        // descubren probando.
-        pista: /bloqueada/.test(String(error)) ? 'bloqueada' : null,
-        muestra: app.marcaPendiente && app.marcaPendiente.tipo === 'lema'
-          ? app.marcaPendiente.valor : null
-      };
+      solicitud.pista = /bloqueada/.test(String(error)) ? 'bloqueada' : null;
       render();
       return;
     }
 
-    app.adminClave = clave;
     app.adminError = null;
-
-    // La clave era correcta: ahora sí se aplica lo que estaba esperando.
     if (para === 'lema') {
-      const pendiente = app.marcaPendiente && app.marcaPendiente.tipo === 'lema'
-        ? app.marcaPendiente.valor : '';
-      await guardarLema(pendiente);
+      solicitud.validando = true;
+      await guardarLema(app.marcaPendiente.valor, clave, solicitud);
       return;
     }
-    /* CREAR LA SALA, ya con la clave verificada.
-       REGLA DEL PROYECTO: si la introduce incorrectamente no se crea. Acertando, se
-       crea. El modal se cierra ANTES de crearla para que la pantalla del
-       presentador no quede tapada por el fondo oscuro. */
     if (para === 'crear-sala') {
       app.modal = null;
-      app.adminError = null;
       render();
       await crearSalaAhora();
       return;
     }
-    /* LA PUERTA. Se acierta la clave y recién ahí se entra a donde se iba.
-       Se navega DESPUÉS de cerrar el modal: si se navegara con el modal
-       abierto, el fondo oscuro taparía la pantalla recién abierta y parecería
-       que la clave no sirvió de nada. */
     if (para === 'acceso') {
-      const destino = app.vistaPendiente || 'host';
-      app.vistaPendiente = null;
-      app.modal = null;
-      app.adminError = null;
-      ir(destino);
+      const destino = app.vistaPendiente;
+      if (!destino) return;
+      validarVisita(destino, clave);
+      // No cambiar el hash de la visita autorizada, aunque tenga consulta.
+      if (rutaActual().vista === destino) render();
+      else ir(destino);
+      return;
+    }
+    if (para === 'cerrar-salas') {
+      await cerrarSalasConfig(solicitud.codigo, clave);
       return;
     }
     if (para === 'portada') {
-      // Recién ahora se abre el explorador: la clave ya está verificada.
       app.modal = null;
       render();
-      abrirSelectorDeImagen();
+      abrirSelectorDeImagen(clave);
       return;
     }
 
+    app.claveTemas = clave;
     await abrirTemas();
     return;
   }
@@ -4276,13 +4300,23 @@ document.addEventListener('submit', async ev => {
       return;
     }
 
+    const hash = location.hash;
+    const modal = app.modal;
     const { error } = await admin.cambiarClave(anterior, nueva);
+    if (!error) app.claveConfigurada = true;
+    if (app.modal !== modal || location.hash !== hash) {
+      if (!error) render();
+      return;
+    }
     if (error) {
       app.adminError = traducirError(error);
       render();
       return;
     }
-    app.adminClave = nueva;   // la sesión sigue abierta con la clave nueva
+    if (rutaActual().vista === 'config') {
+      app.adminClave = nueva;
+      app.visitaConfig ??= {};
+    }
     app.modal = null;
     app.adminError = null;
     ponerAviso('ok', 'Clave maestra actualizada.');
@@ -4294,7 +4328,9 @@ document.addEventListener('submit', async ev => {
     const nombre = String(datos.get('nombre') ?? '').trim();
     if (!nombre) { app.adminError = 'Escribe un nombre para el tema.'; render(); return; }
 
-    const r = await admin.crearTema(app.adminClave, nombre, app.juegoElegido);
+    const sigue = vigenciaModalTemas();
+    const r = await admin.crearTema(app.claveTemas, nombre, app.juegoElegido);
+    if (!sigue()) return;
     if (r.error) { app.adminError = traducirError(r.error); render(); return; }
     app.adminError = null;
     await abrirTemas();
@@ -4314,12 +4350,14 @@ document.addEventListener('submit', async ev => {
     const problema = validarVersiculo({ referencia, texto, ocultas });
     if (problema) { app.adminError = problema; render(); return; }
 
-    const r = await admin.guardarVersiculo(app.adminClave, {
+    const sigue = vigenciaModalTemas();
+    const r = await admin.guardarVersiculo(app.claveTemas, {
       topicId: form.dataset.tema,
       id: form.dataset.versiculo || null,
       textoMarcado: marcado,
       referencia: referencia || null
     });
+    if (!sigue()) return;
     if (r.error) { app.adminError = traducirError(r.error); render(); return; }
 
     /* Se relee de la base en vez de darlo por hecho: si el servidor recalculó
@@ -4344,7 +4382,8 @@ document.addEventListener('submit', async ev => {
     const problema = validarPregunta({ enunciado, opciones, indiceCorrecto });
     if (problema) { app.adminError = problema; render(); return; }
 
-    const r = await admin.guardarPregunta(app.adminClave, {
+    const sigue = vigenciaModalTemas();
+    const r = await admin.guardarPregunta(app.claveTemas, {
       topicId: form.dataset.tema,
       id: form.dataset.pregunta || null,
       enunciado: enunciado.trim(),
@@ -4352,6 +4391,7 @@ document.addEventListener('submit', async ev => {
       indiceCorrecto,
       referencia
     });
+    if (!sigue()) return;
     if (r.error) { app.adminError = traducirError(r.error); render(); return; }
 
     app.adminError = null;

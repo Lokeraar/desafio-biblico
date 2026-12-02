@@ -4,9 +4,8 @@
    QUÉ PANTALLAS NO SE ABREN SIN LA CLAVE MAESTRA.
 
    REGLA DEL PROYECTO (corregida el 2026-11-30): la clave maestra se pide al
-   CREAR LA SALA, no al entrar al panel del presentador. Antes se pedia al
-   entrar a «Soy presentador», y el presentador no podia ver el panel —ni el
-   juego, ni los temas, ni quantas preguntas— hasta acertar la llave.
+   CREAR LA SALA o RECUPERARLA, no al abrir el formulario del presentador
+   cuando no hay una sala guardada.
 
    La CONFIGURACION del proyecto si queda detrás de la clave: ahi se cambia
    la llave, se administran los temas y se manages la marca.
@@ -45,9 +44,8 @@ export function requiereClave(vista) {
 /**
  * ¿Se puede entrar a esta vista?
  *
- * `adminClave` es la clave ya verificada en esta sesion: una vez dentro, no se
- * vuelve a pedir en cada pantalla. Volver a pedirla seria pedir la misma llave
- * dos veces para la misma puerta.
+ * `adminClave` solo vale para la visita actual a Configuración. El acceso
+ * a una sala guardada se resuelve por separado en `resolverPuerta`.
  *
  * LA PRIMERA CLAVE ES LA EXCEPCION, y es obligatoria: se establece EN
  * configuraciones. Si esa pantalla se cerrara con una clave que todavia no
@@ -93,19 +91,23 @@ function esVista(vista, esperada) {
  *
  * @param {object} entrada
  * @param {string} entrada.vista            la vista pedida
- * @param {string|null} entrada.adminClave  la clave ya verificada, o null
+ * @param {string|null} entrada.adminClave  la clave de esta visita a Configuración
+ * @param {boolean} [entrada.recuperaHost] hay una sala guardada
+ * @param {boolean} [entrada.hostAutorizado] se validó esta visita de presentador
  * @param {boolean|null} entrada.claveConfigurada  null = todavia no se sabe
  * @param {boolean} [entrada.hayNube]       sin Supabase no hay clave que valga
  * @param {object|null} entrada.modal       el modal abierto, si hay
  * @returns {{ permite: boolean, vista: string, modal: object|null,
  *             vistaPendiente: string|null, abreModal: boolean }}
  */
-export function resolverPuerta({ vista, adminClave, claveConfigurada, modal, hayNube = true }) {
-  /* Sin servidor no hay clave que comprobar: la clave vive alla. Cerrar el
-     paso en el modo local dejaria el panel inaccesible para siempre. */
-  const permite = !hayNube || puedeEntrar(vista, adminClave, {
-    hayClaveConfigurada: claveConfigurada !== false
-  });
+export function resolverPuerta({
+  vista, adminClave, claveConfigurada, modal, hayNube = true,
+  recuperaHost = false, hostAutorizado = false
+}) {
+  const necesitaClave = hayNube && claveConfigurada !== false;
+  const permite = !necesitaClave || (esVista(vista, 'host') && recuperaHost
+    ? hostAutorizado
+    : puedeEntrar(vista, adminClave));
 
   // El menu siempre se puede ver: es donde vive la puerta.
   if (permite || vista === 'menu') {
@@ -115,7 +117,7 @@ export function resolverPuerta({ vista, adminClave, claveConfigurada, modal, hay
   /* Si ya hay un modal de clave abierto NO se reemplaza. Reemplazarlo borraba
      el error de «clave incorrecta» en cada vuelta de render, y quien fallaba
      la clave veia el modal como si no hubiera pasado nada. */
-  const yaPideClave = Boolean(modal && modal.tipo === 'clave');
+  const yaPideClave = modal?.tipo === 'clave' && modal.para === 'acceso';
   return {
     permite: false,
     vista: 'menu',
